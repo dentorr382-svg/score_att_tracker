@@ -1,4 +1,4 @@
-const CACHE_NAME = 'score-tracker-v3';
+const CACHE_NAME = 'score-att-tracker-v1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -30,4 +30,3 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
-'''

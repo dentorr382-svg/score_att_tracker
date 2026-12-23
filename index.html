@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4338ca" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Class & Test Score Tracker</title>
+  <title>Class &amp; Test Score Tracker</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS (xlsx) via CDN for Excel (.xlsx/.xls) parsing -->
@@ -76,8 +76,8 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Class & Test Score Tracker</h1>
-          <p class="text-xs text-indigo-100/90">Terms 1–3, All-Tests Matrix, Attendance (P/A/E) & Offline Record</p>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Class &amp; Test Score Tracker</h1>
+          <p class="text-xs text-indigo-100/90">Terms 1&ndash;3, All-Tests Matrix, Attendance (P/A/E) &amp; Offline Record</p>
         </div>
       </div>
 
@@ -94,13 +94,13 @@
     <nav class="bg-indigo-950/25 border-t border-white/15">
       <div class="max-w-6xl mx-auto px-2 sm:px-4 grid grid-cols-3 gap-1.5 py-2">
         <button type="button" id="tabBtn-classes" onclick="switchTab('classes')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition bg-white text-indigo-800 shadow-xs cursor-pointer">
-          1. Classes & Students
+          1. Classes &amp; Students
         </button>
         <button type="button" id="tabBtn-scores" onclick="switchTab('scores')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-indigo-100 hover:bg-white/10 cursor-pointer">
-          2. Tests, Scores & Attendance
+          2. Tests, Scores &amp; Attendance
         </button>
         <button type="button" id="tabBtn-display" onclick="switchTab('display')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-indigo-100 hover:bg-white/10 cursor-pointer">
-          3. Score & Attendance Display
+          3. Score &amp; Attendance Display
         </button>
       </div>
     </nav>
@@ -133,11 +133,9 @@
           <h3 class="text-lg font-bold text-slate-900">Paste Roster from Excel / Sheets</h3>
           <p class="text-xs text-slate-500 mt-0.5">Highlight rows in Excel, Google Sheets, or CSV and paste below (Tab or Comma separated).</p>
         </div>
-        <button type="button" onclick="closePasteRosterModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">×</button>
+        <button type="button" onclick="closePasteRosterModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
       </div>
-      <textarea id="pasteRosterTextarea" rows="8" placeholder="LRN	Last Name	First Name	Sex
-136482910001	Dela Cruz	Juan	Male
-136482910002	Santos	Maria Clara	Female" class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono-num focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+      <textarea id="pasteRosterTextarea" rows="8" placeholder="LRN&#9;Last Name&#9;First Name&#9;Sex&#10;136482910001&#9;Dela Cruz&#9;Juan&#9;Male&#10;136482910002&#9;Santos&#9;Maria Clara&#9;Female" class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono-num focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
       <div class="mt-4 flex justify-end gap-3">
         <button type="button" onclick="closePasteRosterModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
           Cancel
@@ -157,7 +155,7 @@
           <h3 class="text-lg font-bold text-slate-900">Edit Student Account</h3>
           <p class="text-xs text-slate-500 mt-0.5">All existing test scores and attendance records are preserved.</p>
         </div>
-        <button type="button" onclick="closeEditStudentModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">×</button>
+        <button type="button" onclick="closeEditStudentModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
       </div>
       <form id="editStudentForm" onsubmit="handleEditStudentSubmit(event)" class="space-y-3.5">
         <input type="hidden" id="editStudentId" />
@@ -205,7 +203,7 @@
           <h3 class="text-lg font-bold text-slate-900">Edit Class Details</h3>
           <p class="text-xs text-slate-500 mt-0.5">Update Grade Level, Section, Subject, or School Year.</p>
         </div>
-        <button type="button" onclick="closeEditClassModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">×</button>
+        <button type="button" onclick="closeEditClassModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
       </div>
       <form id="editClassForm" onsubmit="handleEditClassSubmit(event)" class="space-y-3.5">
         <input type="hidden" id="editClassId" />
@@ -532,7 +530,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
             <div class="flex flex-wrap items-center gap-2">
               <select id="rosterSortSelect" onchange="handleSortModeChange(this.value)" oninput="handleSortModeChange(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none">
-                <option value="alpha">Sort: Alphabetical (A–Z)</option>
+                <option value="alpha">Sort: Alphabetical (A&ndash;Z)</option>
                 <option value="male_first">By Gender: Male first, then Female</option>
                 <option value="female_first">By Gender: Female first, then Male</option>
               </select>
@@ -543,7 +541,7 @@
               </select>
             </div>
             <button type="button" onclick="switchTab('scores')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
-              Proceed to Tests & Attendance →
+              Proceed to Tests &amp; Attendance &rarr;
             </button>
           </div>
 
@@ -573,7 +571,7 @@
       <div id="scoresNoClassBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
         <p class="text-sm font-semibold text-amber-900">Create and select a class first in Tab 1.</p>
         <button type="button" onclick="switchTab('classes')" class="mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl cursor-pointer">
-          Go to Classes & Students
+          Go to Classes &amp; Students
         </button>
       </div>
 
@@ -594,7 +592,7 @@
         <!-- Sub-mode toggle: Tests & Scores vs Attendance -->
         <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-2 grid grid-cols-2 gap-1.5">
           <button type="button" id="entrySubBtn-scores" onclick="setEntrySubTab('scores')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition bg-indigo-600 text-white">
-            Tests & Score Encoding
+            Tests &amp; Score Encoding
           </button>
           <button type="button" id="entrySubBtn-attendance" onclick="setEntrySubTab('attendance')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition text-slate-600 hover:bg-slate-100">
             Attendance (Present / Absent / Excused)
@@ -659,7 +657,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <select id="scoresSortSelect" onchange="handleSortModeChange(this.value)" oninput="handleSortModeChange(this.value)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 outline-none">
-                  <option value="alpha">Sort: Alphabetical (A–Z)</option>
+                  <option value="alpha">Sort: Alphabetical (A&ndash;Z)</option>
                   <option value="male_first">By Gender: Male first, then Female</option>
                   <option value="female_first">By Gender: Female first, then Male</option>
                 </select>
@@ -667,7 +665,7 @@
                   Save All Scores
                 </button>
                 <button type="button" onclick="switchTab('display')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
-                  View Display →
+                  View Display &rarr;
                 </button>
               </div>
             </div>
@@ -731,7 +729,7 @@
       <div id="displayEmptyBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
         <p class="text-sm font-semibold text-amber-900">Select a class and add students/tests to view results.</p>
         <button type="button" onclick="switchTab('classes')" class="mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl cursor-pointer">
-          Go to Classes & Students
+          Go to Classes &amp; Students
         </button>
       </div>
 
@@ -740,13 +738,13 @@
         <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Term Display Switcher</span>
-            <p id="displayTermDurationBanner" class="text-xs text-slate-500 mt-0.5">Showing all terms (1st Term – 3rd Term)</p>
+            <p id="displayTermDurationBanner" class="text-xs text-slate-500 mt-0.5">Showing all terms (1st Term &ndash; 3rd Term)</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" id="dispTermBtn-t1" onclick="setDisplayTerm('t1')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 1</button>
             <button type="button" id="dispTermBtn-t2" onclick="setDisplayTerm('t2')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 2</button>
             <button type="button" id="dispTermBtn-t3" onclick="setDisplayTerm('t3')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 3</button>
-            <button type="button" id="dispTermBtn-all" onclick="setDisplayTerm('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">1st Term – 3rd Term</button>
+            <button type="button" id="dispTermBtn-all" onclick="setDisplayTerm('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">1st Term &ndash; 3rd Term</button>
           </div>
         </div>
 
@@ -766,7 +764,7 @@
           <div class="flex items-center justify-end gap-2 px-2">
             <label for="displaySortSelect" class="text-xs font-semibold text-slate-500">Order:</label>
             <select id="displaySortSelect" onchange="handleSortModeChange(this.value)" oninput="handleSortModeChange(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none">
-              <option value="alpha">Alphabetical (A–Z)</option>
+              <option value="alpha">Alphabetical (A&ndash;Z)</option>
               <option value="male_first">By Gender: Male first, then Female</option>
               <option value="female_first">By Gender: Female first, then Male</option>
             </select>
@@ -779,7 +777,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Single Test Report</span>
-                <h2 id="singleReportTitle" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Class & Test</h2>
+                <h2 id="singleReportTitle" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Class &amp; Test</h2>
                 <p id="singleReportSubtitle" class="text-xs text-slate-500 mt-0.5">Passing Threshold: 75%</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -804,7 +802,7 @@
                 <p id="kpiSingleHighest" class="text-xl font-bold font-mono-num text-emerald-900 mt-1">--</p>
               </div>
               <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5">
-                <p class="text-xs font-medium text-amber-800">Passing Rate (≥75%)</p>
+                <p class="text-xs font-medium text-amber-800">Passing Rate (&ge;75%)</p>
                 <p id="kpiSinglePassRate" class="text-xl font-bold font-mono-num text-amber-950 mt-1">--</p>
               </div>
             </div>
@@ -902,14 +900,14 @@
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400">
-    Class & Test Score Tracker • Saved automatically on your device • Export CSV anytime for backup.
+    Class &amp; Test Score Tracker &bull; Saved automatically on your device &bull; Export CSV anytime for backup.
   </footer>
 
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'class_score_tracker_v4';
+      const STORAGE_KEY = 'class_score_tracker_v5';
       window._memStore = window._memStore || {};
 
       function readStorage(key) {
@@ -1000,7 +998,7 @@
             if (parsed && Array.isArray(parsed.classes)) {
               state = Object.assign({}, state, parsed);
               state.sortMode = normalizeSortMode(parsed.sortMode);
-              state.classes = parsed.classes.map(normalizeClassShape);
+              state.classes = parsed.classes.filter(Boolean).map(normalizeClassShape);
             }
           }
         } catch (err) {
@@ -1067,11 +1065,11 @@
 
       function escapeHtml(value) {
         return String(value == null ? '' : value)
-          .replace(/&/g, '&')
-          .replace(/</g, '<')
-          .replace(/>/g, '>')
-          .replace(/"/g, '"')
-          .replace(/'/g, ''');
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
       }
 
       function normalizeSex(raw) {
@@ -1085,7 +1083,7 @@
         const s = normalizeSex(sex);
         if (s === 'Male') return '<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">Male</span>';
         if (s === 'Female') return '<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-100 text-pink-800">Female</span>';
-        return '<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-400">—</span>';
+        return '<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-400">&mdash;</span>';
       }
 
       function getSortedStudents(students, sortMode, sexFilter) {
@@ -1633,7 +1631,7 @@
             '<button type="button" onclick="selectClass(\'' + cls.id + '\')" class="text-left flex-1 cursor-pointer">' +
               '<div class="text-sm font-bold text-slate-900">' + escapeHtml(cls.grade + ' - ' + cls.section) + '</div>' +
               '<div class="text-xs font-medium text-indigo-700 mt-0.5">' + escapeHtml(cls.subject) + '</div>' +
-              '<div class="text-[11px] font-semibold text-slate-500 mt-2">' + cls.students.length + ' Students • ' + (cls.tests ? cls.tests.length : 0) + ' Tests</div>' +
+              '<div class="text-[11px] font-semibold text-slate-500 mt-2">' + cls.students.length + ' Students &bull; ' + (cls.tests ? cls.tests.length : 0) + ' Tests</div>' +
             '</button>' +
             '<div class="flex flex-col gap-1 shrink-0">' +
               '<button type="button" onclick="openEditClassModal(\'' + cls.id + '\')" class="text-xs font-semibold text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded-lg cursor-pointer">Edit</button>' +
@@ -1834,7 +1832,7 @@
           const has = sc !== undefined && sc !== null && !isNaN(sc);
           const pct = has ? ((sc / activeTest.maxScore) * 100).toFixed(1) : null;
           const badge = !has ? '<span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">No Score</span>' : (parseFloat(pct) >= 75 ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Passing</span>' : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Needs Intervention</span>');
-          return '<tr><td class="py-3 px-3 text-xs text-slate-400 font-mono-num">' + (idx + 1) + '</td><td class="py-3 px-3 text-xs text-slate-500 font-mono-num hidden sm:table-cell">' + escapeHtml(stu.lrn || '-') + '</td><td class="py-3 px-3 font-semibold text-slate-800">' + escapeHtml(stu.lastName) + '</td><td class="py-3 px-3 text-slate-800">' + escapeHtml(stu.firstName) + '</td><td class="py-3 px-3">' + renderSexBadge(stu.sex) + '</td><td class="py-3 px-3 text-center font-bold font-mono-num">' + (has ? sc : '—') + '</td><td class="py-3 px-3 text-center text-slate-500 font-mono-num">' + activeTest.maxScore + '</td><td class="py-3 px-3 text-center font-mono-num">' + (has ? pct + '%' : '--') + '</td><td class="py-3 px-3 text-right">' + badge + '</td></tr>';
+          return '<tr><td class="py-3 px-3 text-xs text-slate-400 font-mono-num">' + (idx + 1) + '</td><td class="py-3 px-3 text-xs text-slate-500 font-mono-num hidden sm:table-cell">' + escapeHtml(stu.lrn || '-') + '</td><td class="py-3 px-3 font-semibold text-slate-800">' + escapeHtml(stu.lastName) + '</td><td class="py-3 px-3 text-slate-800">' + escapeHtml(stu.firstName) + '</td><td class="py-3 px-3">' + renderSexBadge(stu.sex) + '</td><td class="py-3 px-3 text-center font-bold font-mono-num">' + (has ? sc : '&mdash;') + '</td><td class="py-3 px-3 text-center text-slate-500 font-mono-num">' + activeTest.maxScore + '</td><td class="py-3 px-3 text-center font-mono-num">' + (has ? pct + '%' : '--') + '</td><td class="py-3 px-3 text-right">' + badge + '</td></tr>';
         }).join('');
       }
 
@@ -1864,7 +1862,7 @@
         tbody.innerHTML = students.map(function (stu, idx) {
           const cols = tests.map(function (t, ti) {
             const sc = t.scores[stu.id];
-            if (sc === undefined || sc === null || isNaN(sc)) return '<td class="py-2.5 px-3 text-center text-slate-400 text-xs">—</td>';
+            if (sc === undefined || sc === null || isNaN(sc)) return '<td class="py-2.5 px-3 text-center text-slate-400 text-xs">&mdash;</td>';
             sums[ti] += sc; counts[ti]++;
             const pct = (sc / t.maxScore) * 100;
             return '<td class="py-2.5 px-3 text-center font-mono-num ' + (pct >= 75 ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold') + '">' + sc + ' <span class="text-[11px] text-slate-400">/' + t.maxScore + '</span></td>';
