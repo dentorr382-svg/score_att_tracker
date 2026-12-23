@@ -374,14 +374,17 @@
         </div>
       </div>
 
-      <!-- Term Duration Setup Card (Terms 1, 2, 3) -->
-      <div id="termDurationPanel" class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 hidden">
+      <!-- Term Duration Setup Card (Terms 1, 2, 3 — Shared Across All Classes) -->
+      <div id="termDurationPanel" class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Term Duration Setup (Term 1, Term 2, Term 3)</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Encode start and end dates for each term. Duration is calculated automatically.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Term Duration Setup (Set Once for All Classes)</h2>
+              <span id="globalTermsStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Set Once</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Encode Term 1, Term 2, and Term 3 dates once—they automatically apply to every class and route today's attendance to the matching term.</p>
           </div>
-          <button type="button" onclick="saveTermDurations()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+          <button type="button" onclick="saveTermDurations()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shrink-0">
             Save Term Durations
           </button>
         </div>
@@ -698,6 +701,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <label for="attendanceDateInput" class="text-xs font-semibold text-slate-600">Date:</label>
               <input type="date" id="attendanceDateInput" onchange="handleAttendanceDateChange(this.value)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none" />
+              <span id="attendanceMatchedTermBadge" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">Term 1</span>
               <button type="button" onclick="markAllAttendance('P')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">
                 All Present
               </button>
@@ -741,10 +745,10 @@
             <p id="displayTermDurationBanner" class="text-xs text-slate-500 mt-0.5">Showing all terms (1st Term &ndash; 3rd Term)</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="dispTermBtn-t1" onclick="setDisplayTerm('t1')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 1</button>
-            <button type="button" id="dispTermBtn-t2" onclick="setDisplayTerm('t2')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 2</button>
-            <button type="button" id="dispTermBtn-t3" onclick="setDisplayTerm('t3')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 3</button>
-            <button type="button" id="dispTermBtn-all" onclick="setDisplayTerm('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">1st Term &ndash; 3rd Term</button>
+            <button type="button" id="dispTermBtn-t1" onclick="setDisplayTerm('t1')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 1 Only</button>
+            <button type="button" id="dispTermBtn-t2" onclick="setDisplayTerm('t2')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 2 Only</button>
+            <button type="button" id="dispTermBtn-t3" onclick="setDisplayTerm('t3')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">Term 3 Only</button>
+            <button type="button" id="dispTermBtn-all" onclick="setDisplayTerm('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition">All Terms</button>
           </div>
         </div>
 
@@ -761,7 +765,14 @@
               Attendance (P/A/E)
             </button>
           </div>
-          <div class="flex items-center justify-end gap-2 px-2">
+          <div class="flex flex-wrap items-center justify-end gap-2 px-2">
+            <label for="displayTermFilterSelect" class="text-xs font-semibold text-slate-500">Term:</label>
+            <select id="displayTermFilterSelect" onchange="setDisplayTerm(this.value)" oninput="setDisplayTerm(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none">
+              <option value="all">All Terms (1st&ndash;3rd)</option>
+              <option value="t1">Term 1 Only</option>
+              <option value="t2">Term 2 Only</option>
+              <option value="t3">Term 3 Only</option>
+            </select>
             <label for="displaySortSelect" class="text-xs font-semibold text-slate-500">Order:</label>
             <select id="displaySortSelect" onchange="handleSortModeChange(this.value)" oninput="handleSortModeChange(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none">
               <option value="alpha">Alphabetical (A&ndash;Z)</option>
@@ -926,14 +937,31 @@
         }
       }
 
+      function getLocalTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function createDefaultTerms() {
+        return {
+          t1: { start: '', end: '' },
+          t2: { start: '', end: '' },
+          t3: { start: '', end: '' }
+        };
+      }
+
       let state = {
+        terms: createDefaultTerms(),
         classes: [],
         activeClassId: '',
         activeTestId: '',
         activeTab: 'classes',
         entryTerm: 't1',
         entrySubTab: 'scores',
-        attendanceDate: new Date().toISOString().slice(0, 10),
+        attendanceDate: getLocalTodayIso(),
         displayTerm: 'all', // 't1' | 't2' | 't3' | 'all'
         displayMode: 'all', // 'single' | 'all' | 'attendance'
         sortMode: 'alpha',
@@ -947,19 +975,36 @@
         all: '1st Term - 3rd Term'
       };
 
-      function createDefaultTerms() {
-        return {
-          t1: { start: '', end: '' },
-          t2: { start: '', end: '' },
-          t3: { start: '', end: '' }
-        };
+      function getGlobalTerms() {
+        if (!state.terms) state.terms = createDefaultTerms();
+        ['t1', 't2', 't3'].forEach(function (k) {
+          if (!state.terms[k]) state.terms[k] = { start: '', end: '' };
+        });
+        return state.terms;
+      }
+
+      function hasAnyTermConfigured() {
+        const terms = getGlobalTerms();
+        return ['t1', 't2', 't3'].some(function (k) {
+          return Boolean(terms[k] && terms[k].start && terms[k].end);
+        });
+      }
+
+      function detectTermForDate(dateStr) {
+        if (!dateStr) return null;
+        const terms = getGlobalTerms();
+        const keys = ['t1', 't2', 't3'];
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          const t = terms[k];
+          if (t && t.start && t.end && dateStr >= t.start && dateStr <= t.end) {
+            return k;
+          }
+        }
+        return null;
       }
 
       function normalizeClassShape(cls) {
-        if (!cls.terms) cls.terms = createDefaultTerms();
-        ['t1', 't2', 't3'].forEach(function (k) {
-          if (!cls.terms[k]) cls.terms[k] = { start: '', end: '' };
-        });
         if (!cls.attendance) cls.attendance = { t1: {}, t2: {}, t3: {} };
         ['t1', 't2', 't3'].forEach(function (k) {
           if (!cls.attendance[k]) cls.attendance[k] = {};
@@ -992,7 +1037,7 @@
 
       function loadState() {
         try {
-          const raw = readStorage(STORAGE_KEY) || readStorage('class_score_tracker_v3') || readStorage('class_score_tracker_v2');
+          const raw = readStorage(STORAGE_KEY) || readStorage('class_score_tracker_v4') || readStorage('class_score_tracker_v3') || readStorage('class_score_tracker_v2');
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.classes)) {
@@ -1003,6 +1048,30 @@
           }
         } catch (err) {
           console.error('Error loading saved state:', err);
+        }
+
+        getGlobalTerms();
+        // Migrate legacy per-class terms into global state.terms once if global terms aren't set yet
+        if (!hasAnyTermConfigured() && state.classes.length > 0) {
+          for (let i = 0; i < state.classes.length; i++) {
+            const legacy = state.classes[i].terms;
+            if (legacy && ['t1', 't2', 't3'].some(function (k) { return legacy[k] && legacy[k].start && legacy[k].end; })) {
+              state.terms = {
+                t1: Object.assign({ start: '', end: '' }, legacy.t1),
+                t2: Object.assign({ start: '', end: '' }, legacy.t2),
+                t3: Object.assign({ start: '', end: '' }, legacy.t3)
+              };
+              break;
+            }
+          }
+        }
+
+        // Always default attendanceDate to today on load and auto-select today's matched term
+        const todayIso = getLocalTodayIso();
+        state.attendanceDate = todayIso;
+        const detectedTodayTerm = detectTermForDate(todayIso);
+        if (detectedTodayTerm) {
+          state.entryTerm = detectedTodayTerm;
         }
 
         if (state.classes.length > 0) {
@@ -1243,7 +1312,6 @@
             section: section,
             schoolYear: schoolYear,
             subject: subject,
-            terms: createDefaultTerms(),
             attendance: { t1: {}, t2: {}, t3: {} },
             students: [],
             tests: []
@@ -1251,6 +1319,8 @@
           state.classes.push(newClass);
           state.activeClassId = newClass.id;
           state.activeTestId = '';
+          const todayTerm = detectTermForDate(getLocalTodayIso());
+          if (todayTerm) state.entryTerm = todayTerm;
           saveState();
           document.getElementById('createClassForm').reset();
           toggleGradeOther(''); toggleSubjectOther('');
@@ -1272,17 +1342,21 @@
       }
 
       function saveTermDurations() {
-        const cls = getActiveClass();
-        if (!cls) return;
+        const terms = getGlobalTerms();
         ['t1', 't2', 't3'].forEach(function (k) {
-          cls.terms[k] = {
+          terms[k] = {
             start: document.getElementById('termStart-' + k).value || '',
             end: document.getElementById('termEnd-' + k).value || ''
           };
         });
+        const matched = detectTermForDate(state.attendanceDate || getLocalTodayIso());
+        if (matched) {
+          state.entryTerm = matched;
+          syncActiveTestId();
+        }
         saveState();
         renderAll();
-        showToast('Saved Term 1, Term 2, and Term 3 durations.', 'success');
+        showToast('Saved Term 1, Term 2, and Term 3 durations for all classes.' + (matched ? ' Active term set to ' + TERM_LABELS[matched] + '.' : ''), 'success');
       }
 
       function confirmDeleteClass(classId) {
@@ -1418,7 +1492,18 @@
 
       // Entry Term & Sub-tab controls
       function setEntryTerm(termKey) { state.entryTerm = termKey; syncActiveTestId(); saveState(); renderAll(); }
-      function setEntrySubTab(sub) { state.entrySubTab = sub; saveState(); renderScoresTab(); }
+      function setEntrySubTab(sub) {
+        state.entrySubTab = sub;
+        if (sub === 'attendance') {
+          const detected = detectTermForDate(state.attendanceDate || getLocalTodayIso());
+          if (detected) {
+            state.entryTerm = detected;
+            syncActiveTestId();
+          }
+        }
+        saveState();
+        renderScoresTab();
+      }
 
       function handleCreateTestSubmit(event) {
         if (event) event.preventDefault();
@@ -1479,43 +1564,86 @@
 
       function handleSaveAllScoresClick() { saveState(); showToast('All student scores saved!', 'success'); }
 
-      // Attendance logic (P / A / E per term & date)
+      // Attendance logic (P / A / E automatically routed by encoded Term Duration)
+      function getEffectiveTermForDate(dateKey) {
+        return detectTermForDate(dateKey) || state.entryTerm || 't1';
+      }
+
+      function getDayAttendanceMap(cls, dateKey, targetTerm) {
+        const merged = {};
+        ['t1', 't2', 't3'].forEach(function (k) {
+          if (cls.attendance && cls.attendance[k] && cls.attendance[k][dateKey]) {
+            const effective = detectTermForDate(dateKey) || k;
+            if (effective === targetTerm) {
+              Object.assign(merged, cls.attendance[k][dateKey]);
+            }
+          }
+        });
+        return merged;
+      }
+
       function handleAttendanceDateChange(dateStr) {
-        state.attendanceDate = dateStr || new Date().toISOString().slice(0, 10);
+        const chosen = dateStr || getLocalTodayIso();
+        state.attendanceDate = chosen;
+        const detected = detectTermForDate(chosen);
+        if (detected && detected !== state.entryTerm) {
+          state.entryTerm = detected;
+          syncActiveTestId();
+        }
         saveState();
-        renderAttendanceEntryTable();
+        renderScoresTab();
       }
 
       function setStudentAttendance(studentId, status) {
         const cls = getActiveClass();
         if (!cls) return;
-        const term = state.entryTerm || 't1';
-        const dateKey = state.attendanceDate || new Date().toISOString().slice(0, 10);
+        const dateKey = state.attendanceDate || getLocalTodayIso();
+        const term = getEffectiveTermForDate(dateKey);
+        state.entryTerm = term;
         if (!cls.attendance[term][dateKey]) cls.attendance[term][dateKey] = {};
+        ['t1', 't2', 't3'].forEach(function (k) {
+          if (k !== term && cls.attendance[k] && cls.attendance[k][dateKey]) {
+            if (cls.attendance[k][dateKey][studentId] !== undefined) {
+              cls.attendance[term][dateKey] = Object.assign({}, cls.attendance[k][dateKey], cls.attendance[term][dateKey]);
+              delete cls.attendance[k][dateKey];
+            }
+          }
+        });
         cls.attendance[term][dateKey][studentId] = status;
         saveState();
-        renderAttendanceEntryTable();
+        renderScoresTab();
       }
 
       function markAllAttendance(status) {
         const cls = getActiveClass();
         if (!cls) return;
-        const term = state.entryTerm || 't1';
-        const dateKey = state.attendanceDate || new Date().toISOString().slice(0, 10);
+        const dateKey = state.attendanceDate || getLocalTodayIso();
+        const term = getEffectiveTermForDate(dateKey);
+        state.entryTerm = term;
         if (!cls.attendance[term][dateKey]) cls.attendance[term][dateKey] = {};
+        ['t1', 't2', 't3'].forEach(function (k) {
+          if (k !== term && cls.attendance[k] && cls.attendance[k][dateKey]) {
+            delete cls.attendance[k][dateKey];
+          }
+        });
         cls.students.forEach(function (s) { cls.attendance[term][dateKey][s.id] = status; });
         saveState();
-        renderAttendanceEntryTable();
-        showToast('Marked all students as Present for ' + dateKey, 'success');
+        renderScoresTab();
+        showToast('Marked all students as Present for ' + dateKey + ' (' + TERM_LABELS[term] + ')', 'success');
       }
 
       function getStudentAttendanceCounts(cls, studentId, termFilter) {
-        const termsToCheck = termFilter === 'all' ? ['t1', 't2', 't3'] : [termFilter];
         let p = 0, a = 0, e = 0;
-        termsToCheck.forEach(function (tKey) {
+        const seenDates = {};
+        ['t1', 't2', 't3'].forEach(function (tKey) {
           const byDate = (cls.attendance && cls.attendance[tKey]) || {};
           Object.keys(byDate).forEach(function (dKey) {
+            const effectiveTerm = detectTermForDate(dKey) || tKey;
+            if (termFilter !== 'all' && effectiveTerm !== termFilter) return;
             const st = byDate[dKey][studentId];
+            if (!st) return;
+            if (seenDates[dKey] === st) return;
+            seenDates[dKey] = st;
             if (st === 'P') p++;
             else if (st === 'A') a++;
             else if (st === 'E') e++;
@@ -1620,8 +1748,29 @@
         const termPanel = document.getElementById('termDurationPanel');
         const rosterPanel = document.getElementById('rosterPanel');
 
+        // Always display & populate Global Term Durations (Set Once for All Classes)
+        termPanel.classList.remove('hidden');
+        const globalTerms = getGlobalTerms();
+        ['t1', 't2', 't3'].forEach(function (k) {
+          const tObj = globalTerms[k] || { start: '', end: '' };
+          document.getElementById('termStart-' + k).value = tObj.start || '';
+          document.getElementById('termEnd-' + k).value = tObj.end || '';
+        });
+        updateTermDurationBadges();
+        const statusBadge = document.getElementById('globalTermsStatusBadge');
+        if (statusBadge) {
+          if (hasAnyTermConfigured()) {
+            const todayTerm = detectTermForDate(getLocalTodayIso());
+            statusBadge.textContent = todayTerm ? ('Configured • Today is ' + TERM_LABELS[todayTerm]) : 'Configured (Applies to All Classes)';
+            statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          } else {
+            statusBadge.textContent = 'Set Once (Applies to All Classes)';
+            statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          }
+        }
+
         if (state.classes.length === 0) {
-          savedSection.classList.add('hidden'); termPanel.classList.add('hidden'); rosterPanel.classList.add('hidden');
+          savedSection.classList.add('hidden'); rosterPanel.classList.add('hidden');
           return;
         }
         savedSection.classList.remove('hidden');
@@ -1641,15 +1790,7 @@
 
         const activeClass = getActiveClass();
         if (!activeClass) return;
-        termPanel.classList.remove('hidden');
         rosterPanel.classList.remove('hidden');
-
-        ['t1', 't2', 't3'].forEach(function (k) {
-          const tObj = activeClass.terms[k] || { start: '', end: '' };
-          document.getElementById('termStart-' + k).value = tObj.start || '';
-          document.getElementById('termEnd-' + k).value = tObj.end || '';
-        });
-        updateTermDurationBadges();
 
         document.getElementById('rosterPanelTitle').textContent = activeClass.grade + ' - ' + activeClass.section + ' (' + activeClass.subject + ') Roster';
         const total = activeClass.students.length;
@@ -1692,7 +1833,7 @@
           const active = state.entryTerm === k;
           btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition ' + (active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
         });
-        document.getElementById('scoresTermDurationText').textContent = TERM_LABELS[state.entryTerm] + ' Duration: ' + computeDurationLabel(cls.terms[state.entryTerm]);
+        document.getElementById('scoresTermDurationText').textContent = TERM_LABELS[state.entryTerm] + ' Duration: ' + computeDurationLabel(getGlobalTerms()[state.entryTerm]);
         document.getElementById('testTermSelect').value = state.entryTerm;
 
         const subScores = state.entrySubTab === 'scores';
@@ -1742,9 +1883,16 @@
       function renderAttendanceEntryTable() {
         const cls = getActiveClass();
         if (!cls) return;
-        const term = state.entryTerm || 't1';
-        const dateKey = state.attendanceDate || new Date().toISOString().slice(0, 10);
-        const dayMap = (cls.attendance[term] && cls.attendance[term][dateKey]) || {};
+        const dateKey = state.attendanceDate || getLocalTodayIso();
+        const detected = detectTermForDate(dateKey);
+        const term = detected || state.entryTerm || 't1';
+        const badgeEl = document.getElementById('attendanceMatchedTermBadge');
+        if (badgeEl) {
+          badgeEl.textContent = detected
+            ? ('Auto-Matched: ' + TERM_LABELS[detected])
+            : ('Active: ' + TERM_LABELS[term] + ' (Date outside encoded ranges)');
+        }
+        const dayMap = getDayAttendanceMap(cls, dateKey, term);
         const students = getSortedStudents(cls.students, state.sortMode, 'all');
         const tbody = document.getElementById('attendanceEntryTableBody');
         if (!students.length) { tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">No students in this class.</td></tr>'; return; }
@@ -1773,11 +1921,12 @@
           btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition ' + (active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
         });
 
+        const gTerms = getGlobalTerms();
         const durBanner = document.getElementById('displayTermDurationBanner');
         if (state.displayTerm === 'all') {
-          durBanner.textContent = '1st Term - 3rd Term | T1: ' + computeDurationLabel(cls.terms.t1) + ' • T2: ' + computeDurationLabel(cls.terms.t2) + ' • T3: ' + computeDurationLabel(cls.terms.t3);
+          durBanner.textContent = '1st Term - 3rd Term | T1: ' + computeDurationLabel(gTerms.t1) + ' • T2: ' + computeDurationLabel(gTerms.t2) + ' • T3: ' + computeDurationLabel(gTerms.t3);
         } else {
-          durBanner.textContent = TERM_LABELS[state.displayTerm] + ' Duration: ' + computeDurationLabel(cls.terms[state.displayTerm]);
+          durBanner.textContent = TERM_LABELS[state.displayTerm] + ' Duration: ' + computeDurationLabel(gTerms[state.displayTerm]);
         }
 
         const mode = state.displayMode || 'all';
@@ -1788,6 +1937,8 @@
         document.getElementById('singleTestDisplayView').classList.toggle('hidden', mode !== 'single');
         document.getElementById('allTestsDisplayView').classList.toggle('hidden', mode !== 'all');
         document.getElementById('attendanceDisplayView').classList.toggle('hidden', mode !== 'attendance');
+        const termFilterSel = document.getElementById('displayTermFilterSelect');
+        if (termFilterSel) termFilterSel.value = state.displayTerm || 'all';
         document.getElementById('displaySortSelect').value = normalizeSortMode(state.sortMode);
 
         renderSingleTestReport(cls);
