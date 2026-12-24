@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4338ca" />
+  <title>Class &amp; Test Score Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg-canvas: #f4f6fb; --ink-primary: #0f172a; }
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: var(--bg-canvas); color: var(--ink-primary); }
+    .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    select { background-color: #ffffff; color: #0f172a; appearance: auto; -webkit-appearance: menulist; }
+    header select#headerClassSelect { background-color: rgba(30, 27, 75, 0.55); color: #ffffff; border-color: rgba(165, 180, 252, 0.35); }
+    @media print { header, footer, #toast, .no-print { display: none !important; } body { background: #ffffff; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-700 text-white shadow-sm sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-white/15 ring-1 ring-white/25 p-2.5 rounded-xl shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Class &amp; Test Score Tracker</h1>
+          <p class="text-xs text-indigo-100/90">Guided Sequence &bull; Separate Attendance &amp; Grading &bull; Terms 1&ndash;3</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 bg-white/10 px-3 py-2 rounded-xl border border-white/20">
+        <button type="button" data-action="open-backup" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition cursor-pointer whitespace-nowrap">
+          JSON Backup
+        </button>
+        <label for="headerClassSelect" class="text-xs font-semibold text-indigo-100 whitespace-nowrap">Active Class:</label>
+        <select id="headerClassSelect" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer w-full sm:w-56">
+          <option value="">-- No Classes Created --</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 4 Sequential Navigation Tabs (Display is NOT shown by default) -->
+    <nav class="bg-indigo-950/25 border-t border-white/15">
+      <div class="max-w-6xl mx-auto px-2 sm:px-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 py-2">
+        <button type="button" id="tabBtn-classes" data-tab="classes" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition bg-white text-indigo-800 shadow-xs cursor-pointer flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-indigo-700 text-white text-[11px] flex items-center justify-center shrink-0">1</span>
+          <span class="truncate">Classes &amp; Students</span>
+        </button>
+        <button type="button" id="tabBtn-attendance" data-tab="attendance" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition text-indigo-100 hover:bg-white/10 cursor-pointer flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/20 text-white text-[11px] flex items-center justify-center shrink-0">2</span>
+          <span class="truncate">Attendance (P/A/E)</span>
+        </button>
+        <button type="button" id="tabBtn-grading" data-tab="grading" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition text-indigo-100 hover:bg-white/10 cursor-pointer flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/20 text-white text-[11px] flex items-center justify-center shrink-0">3</span>
+          <span class="truncate">Grading &amp; Tests</span>
+        </button>
+        <button type="button" id="tabBtn-display" data-tab="display" class="py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition text-indigo-100 hover:bg-white/10 cursor-pointer flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/20 text-white text-[11px] flex items-center justify-center shrink-0">4</span>
+          <span class="truncate">Display (On Request)</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none hidden"></div>
+
+  <!-- JSON Backup & Restore Modal -->
+  <div id="jsonBackupModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">JSON Backup &amp; Restore</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Export or restore all classes, terms, students, tests, and attendance.</p>
+        </div>
+        <button type="button" data-action="close-backup" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-action="export-json" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Download .JSON Backup</button>
+        <button type="button" data-action="copy-json" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Copy JSON</button>
+        <label class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+          Import .JSON File
+          <input type="file" id="importJsonFileInput" accept=".json,application/json,text/plain" class="hidden" />
+        </label>
+      </div>
+      <div>
+        <label for="jsonBackupTextarea" class="block text-xs font-semibold text-slate-700 mb-1">JSON Backup Text (Paste to Restore)</label>
+        <textarea id="jsonBackupTextarea" rows="6" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono-num focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-action="close-backup" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Close</button>
+        <button type="button" data-action="restore-json" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Restore from Text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Roster Modal -->
+  <div id="pasteRosterModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Paste Roster from Excel / Sheets</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Tab or comma separated: LRN, Last Name, First Name, Sex.</p>
+        </div>
+        <button type="button" data-action="close-paste" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+      <textarea id="pasteRosterTextarea" rows="8" class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono-num outline-none"></textarea>
+      <div class="mt-4 flex justify-end gap-3">
+        <button type="button" data-action="close-paste" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 cursor-pointer">Cancel</button>
+        <button type="button" data-action="import-paste" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Import Students</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal -->
+  <div id="editStudentModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Edit Student</h3>
+        <button type="button" data-action="close-edit-student" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+      <form id="editStudentForm" class="space-y-3.5">
+        <input type="hidden" id="editStudentId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editStudentLrn" class="block text-xs font-semibold text-slate-700 mb-1">LRN</label>
+            <input type="text" id="editStudentLrn" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono-num outline-none" />
+          </div>
+          <div>
+            <label for="editStudentSex" class="block text-xs font-semibold text-slate-700 mb-1">Sex</label>
+            <select id="editStudentSex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+              <option value="">Unspecified</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editStudentLastName" class="block text-xs font-semibold text-slate-700 mb-1">Last Name *</label>
+            <input type="text" id="editStudentLastName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="editStudentFirstName" class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
+            <input type="text" id="editStudentFirstName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+        </div>
+        <div class="mt-5 flex justify-end gap-3">
+          <button type="button" data-action="close-edit-student" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Class Modal -->
+  <div id="editClassModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Edit Class Details</h3>
+        <button type="button" data-action="close-edit-class" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+      <form id="editClassForm" class="space-y-3.5">
+        <input type="hidden" id="editClassId" />
+        <div>
+          <label for="editGradeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Grade Level *</label>
+          <input type="text" id="editGradeSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editSectionInput" class="block text-xs font-semibold text-slate-700 mb-1">Section *</label>
+            <input type="text" id="editSectionInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="editSchoolYearInput" class="block text-xs font-semibold text-slate-700 mb-1">School Year</label>
+            <input type="text" id="editSchoolYearInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="editSubjectSelect" class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+          <input type="text" id="editSubjectSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+        </div>
+        <div class="mt-5 flex justify-end gap-3">
+          <button type="button" data-action="close-edit-class" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Save Class</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Step Progress Strip -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="text-xs font-semibold text-slate-600" id="sequenceProgressText">
+        Step 1 of 4: Set up your class, term dates, and student roster.
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-tab="attendance" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Go to Attendance &rarr;</button>
+        <button type="button" data-tab="grading" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Go to Grading &rarr;</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: CLASSES & STUDENTS -->
+    <section id="tabPanel-classes" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Step 1: Create a Class &amp; Roster</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Add your class details, configure Term 1&ndash;3 dates once, and import or add students.</p>
+          </div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">Step 1</span>
+        </div>
+
+        <form id="createClassForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div>
+            <label for="gradeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Grade Level *</label>
+            <select id="gradeSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+              <option value="" disabled selected>Select Grade</option>
+              <option value="Grade 7">Grade 7</option>
+              <option value="Grade 8">Grade 8</option>
+              <option value="Grade 9">Grade 9</option>
+              <option value="Grade 10">Grade 10</option>
+              <option value="Grade 11">Grade 11</option>
+              <option value="Grade 12">Grade 12</option>
+              <option value="__custom__">+ Custom Grade...</option>
+            </select>
+            <input type="text" id="customGradeInput" placeholder="e.g., Grade 6 or Kinder" class="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm hidden" />
+          </div>
+          <div>
+            <label for="sectionInput" class="block text-xs font-semibold text-slate-700 mb-1">Section *</label>
+            <input type="text" id="sectionInput" required placeholder="e.g., Narra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="schoolYearInput" class="block text-xs font-semibold text-slate-700 mb-1">School Year</label>
+            <input type="text" id="schoolYearInput" placeholder="e.g., 2026-2027" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="subjectSelect" class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+            <input type="text" id="subjectSelect" required placeholder="e.g., Mathematics" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl cursor-pointer">+ Create Class</button>
+          </div>
+        </form>
+
+        <div id="savedClassesSection" class="mt-6 pt-5 border-t border-slate-100 hidden">
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Saved Classes</p>
+          <div id="savedClassesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Term Durations -->
+      <div id="termDurationPanel" class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Term Duration Setup (Set Once for All Classes)</h2>
+            <p class="text-xs text-slate-500">Used to auto-match dates for Attendance and Grading.</p>
+          </div>
+          <button type="button" data-action="save-terms" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Save Term Durations</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <div class="flex justify-between text-xs font-bold text-indigo-900"><span>Term 1</span><span id="termDurationBadge-t1">Not set</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="termStart-t1" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+              <input type="date" id="termEnd-t1" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <div class="flex justify-between text-xs font-bold text-indigo-900"><span>Term 2</span><span id="termDurationBadge-t2">Not set</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="termStart-t2" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+              <input type="date" id="termEnd-t2" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <div class="flex justify-between text-xs font-bold text-indigo-900"><span>Term 3</span><span id="termDurationBadge-t3">Not set</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="termStart-t3" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+              <input type="date" id="termEnd-t3" class="term-date-input px-2 py-1.5 bg-white rounded-lg border border-slate-300 text-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roster Panel -->
+      <div id="rosterPanel" class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <h2 id="rosterPanelTitle" class="text-base sm:text-lg font-bold text-slate-900">Student Roster</h2>
+          <div id="rosterGenderCounts" class="flex flex-wrap gap-2 text-xs font-bold"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+          <div class="bg-indigo-50/50 rounded-xl p-4 border border-indigo-200/75 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-indigo-950 mb-2">Batch Upload (CSV / Excel / SF1)</h3>
+              <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-indigo-300 rounded-xl bg-white cursor-pointer px-3 text-center">
+                <span class="text-xs font-semibold text-indigo-700">Choose CSV or Excel File</span>
+                <input type="file" id="batchUploadInput" accept=".csv,.tsv,.txt,.xlsx,.xls" class="hidden" />
+              </label>
+            </div>
+            <div class="mt-3 flex justify-between items-center">
+              <button type="button" data-action="open-paste" class="text-xs font-bold text-slate-700 bg-white border border-slate-300 px-2.5 py-1 rounded-lg cursor-pointer">Paste from Excel / Sheets</button>
+              <button type="button" data-action="download-template" class="text-xs font-bold text-indigo-700 underline cursor-pointer">CSV Template</button>
+            </div>
+          </div>
+
+          <form id="addStudentForm" class="bg-slate-50/90 rounded-xl p-4 border border-slate-200/80 space-y-3">
+            <h3 class="text-sm font-bold text-slate-800">Add Student Manually</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="text" id="manualLrnInput" placeholder="LRN (Optional)" class="px-3 py-2 bg-white rounded-lg border border-slate-300 text-sm font-mono-num" />
+              <select id="manualSexSelect" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                <option value="">Sex (Optional)</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="text" id="manualLastNameInput" required placeholder="Last Name *" class="px-3 py-2 bg-white rounded-lg border border-slate-300 text-sm" />
+              <input type="text" id="manualFirstNameInput" required placeholder="First Name *" class="px-3 py-2 bg-white rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-lg cursor-pointer">+ Add Student</button>
+          </form>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex gap-2">
+              <select id="rosterSortSelect" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="alpha">Sort: A&ndash;Z</option>
+                <option value="male_first">Male first</option>
+                <option value="female_first">Female first</option>
+              </select>
+              <select id="rosterSexFilterSelect" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="all">All</option>
+                <option value="Male">Male Only</option>
+                <option value="Female">Female Only</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-tab="attendance" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Proceed to Attendance &rarr;</button>
+              <button type="button" data-tab="grading" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Proceed to Grading &rarr;</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                  <th class="py-3 px-3 w-12">#</th>
+                  <th class="py-3 px-3">LRN</th>
+                  <th class="py-3 px-3">Last Name</th>
+                  <th class="py-3 px-3">First Name</th>
+                  <th class="py-3 px-3 w-28">Sex</th>
+                  <th class="py-3 px-3 text-right w-32">Action</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: SEPARATE ATTENDANCE TAB -->
+    <section id="tabPanel-attendance" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Step 2 &bull; Attendance</span>
+            <h2 class="text-lg font-bold text-slate-900">Daily Attendance (Present / Absent / Excused)</h2>
+            <p class="text-xs text-slate-500">Encoded separately from test grading. Click an active status again to unset.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="attendanceDateInput" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold" />
+            <span id="attendanceMatchedTermBadge" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">Term 1</span>
+            <button type="button" data-action="mark-all-p" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">All Present</button>
+            <button type="button" data-action="clear-date-att" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">Clear Date</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                <th class="py-3 px-3 w-12">#</th>
+                <th class="py-3 px-3">Student Name</th>
+                <th class="py-3 px-3 w-24">Sex</th>
+                <th class="py-3 px-3 text-center w-64">Status</th>
+                <th class="py-3 px-3 text-center w-36">Term (P/A/E)</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceEntryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+          <button type="button" data-tab="classes" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">&larr; Back to Classes &amp; Students</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-tab="grading" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Proceed to Grading &rarr;</button>
+            <button type="button" data-display-mode="attendance" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">View Attendance Display &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: SEPARATE GRADING TAB -->
+    <section id="tabPanel-grading" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Step 3 &bull; Grading</span>
+            <h2 class="text-lg font-bold text-slate-900">Tests &amp; Score Encoding</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-entry-term="t1" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">Term 1</button>
+            <button type="button" data-entry-term="t2" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">Term 2</button>
+            <button type="button" data-entry-term="t3" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">Term 3</button>
+          </div>
+        </div>
+
+        <form id="createTestForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 pb-4 border-b border-slate-100">
+          <div class="sm:col-span-2">
+            <label for="testNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Test Name *</label>
+            <input type="text" id="testNameInput" required placeholder="e.g., Quiz 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="testTermSelect" class="block text-xs font-semibold text-slate-700 mb-1">Term *</label>
+            <select id="testTermSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+              <option value="t1">Term 1</option>
+              <option value="t2">Term 2</option>
+              <option value="t3">Term 3</option>
+            </select>
+          </div>
+          <div>
+            <label for="testMaxScoreInput" class="block text-xs font-semibold text-slate-700 mb-1">Max Score *</label>
+            <input type="number" id="testMaxScoreInput" required min="1" step="any" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono-num" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl cursor-pointer">+ Create Test</button>
+          </div>
+        </form>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <select id="entryTestSelect" class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold"></select>
+          <button type="button" id="deleteTestBtn" data-action="delete-test" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 cursor-pointer hidden">Delete Test</button>
+        </div>
+
+        <div id="scoreEntryCard" class="hidden space-y-3">
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                  <th class="py-3 px-3 w-12">#</th>
+                  <th class="py-3 px-3">Student Name</th>
+                  <th class="py-3 px-3 w-24">Sex</th>
+                  <th class="py-3 px-3 text-right w-44">Score (/ <span id="entryMaxScoreLabel" class="font-mono-num">0</span>)</th>
+                  <th class="py-3 px-3 text-center w-28">%</th>
+                </tr>
+              </thead>
+              <tbody id="scoreEntryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+          <button type="button" data-tab="attendance" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">&larr; Back to Attendance</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-display-mode="single" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Proceed to Single Test Display &rarr;</button>
+            <button type="button" data-display-mode="all" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Proceed to All Tests Matrix &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: DISPLAY (NOT READILY SHOWN; ENTERED VIA BUTTONS) -->
+    <section id="tabPanel-display" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Step 4 &bull; Display</span>
+            <h2 class="text-lg font-bold text-slate-900">Reports &amp; Exports</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-mode-btn="single" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">Single Test</button>
+            <button type="button" data-mode-btn="all" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">View All Scores</button>
+            <button type="button" data-mode-btn="attendance" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">View All Attendance</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="displayTermFilterLabel" class="text-xs font-bold text-slate-500 mr-1">Filter:</span>
+            <button type="button" data-disp-term="t1" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">T1</button>
+            <button type="button" data-disp-term="t2" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">T2</button>
+            <button type="button" data-disp-term="t3" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">T3</button>
+            <button type="button" data-disp-term="all" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">ALL</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-action="csv-single" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">CSV: Single</button>
+            <button type="button" data-action="csv-all" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">CSV: All Tests</button>
+            <button type="button" data-action="csv-att" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">CSV: Attendance</button>
+          </div>
+        </div>
+
+        <div id="singleTestDisplayView" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="singleReportTitle" class="text-base font-bold text-slate-900">Single Test Report</h3>
+            <select id="displaySingleTestSelect" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold"></select>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                  <th class="py-3 px-3 w-12">#</th>
+                  <th class="py-3 px-3">Student</th>
+                  <th class="py-3 px-3 text-center">Score</th>
+                  <th class="py-3 px-3 text-center">%</th>
+                  <th class="py-3 px-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="singleTestTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="allTestsDisplayView" class="space-y-3 hidden">
+          <h3 id="masterReportTitle" class="text-base font-bold text-slate-900">All Tests Matrix (No Total)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse whitespace-nowrap">
+              <thead id="masterTableHead"></thead>
+              <tbody id="masterTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="attendanceDisplayView" class="space-y-3 hidden">
+          <h3 id="attendanceReportTitle" class="text-base font-bold text-slate-900">Attendance Summary</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                  <th class="py-3 px-3 w-12">#</th>
+                  <th class="py-3 px-3">Student</th>
+                  <th class="py-3 px-3 text-center">P</th>
+                  <th class="py-3 px-3 text-center">A</th>
+                  <th class="py-3 px-3 text-center">E</th>
+                  <th class="py-3 px-3 text-center">Total</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceDisplayTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400">
+    Class &amp; Test Score Tracker &bull; Saved locally (class_score_tracker_v5) &bull; JSON &amp; CSV backup supported.
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      const STORAGE_KEY = 'class_score_tracker_v5';
+      const TERM_LABELS = { t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', all: '1st - 3rd Term' };
+
+      function todayIso() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      let state = {
+        terms: { t1: { start: '', end: '' }, t2: { start: '', end: '' }, t3: { start: '', end: '' } },
+        classes: [],
+        activeClassId: '',
+        activeTestId: '',
+        activeTab: 'classes',
+        entryTerm: 't1',
+        attendanceDate: todayIso(),
+        displayTerm: 'all',
+        displayMode: 'all',
+        sortMode: 'alpha',
+        rosterSexFilter: 'all'
+      };
+
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      function showToast(msg, isErr) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.innerHTML = '<div class="px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold ' + (isErr ? 'bg-rose-700 text-white' : 'bg-slate-900 text-white') + '">' + esc(msg) + '</div>';
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('class_score_tracker_v4');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && Array.isArray(p.classes)) {
+              state = Object.assign({}, state, p);
+              if (state.activeTab === 'display') state.activeTab = 'classes';
+            }
+          }
+        } catch (_) {}
+        state.attendanceDate = state.attendanceDate || todayIso();
+        if (!state.classes.some(c => c.id === state.activeClassId)) {
+          state.activeClassId = state.classes[0] ? state.classes[0].id : '';
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function getActiveClass() {
+        const cls = state.classes.find(c => c.id === state.activeClassId) || null;
+        if (!cls) return null;
+        cls.students = Array.isArray(cls.students) ? cls.students : [];
+        cls.tests = Array.isArray(cls.tests) ? cls.tests : [];
+        cls.attendance = cls.attendance || { t1: {}, t2: {}, t3: {} };
+        return cls;
+      }
+
+      function getSortedFilteredStudents(cls) {
+        if (!cls) return [];
+        let list = cls.students.slice();
+        if (state.rosterSexFilter && state.rosterSexFilter !== 'all') {
+          list = list.filter(s => (s.sex || '') === state.rosterSexFilter);
+        }
+        list.sort((a, b) => {
+          if (state.sortMode === 'male_first') {
+            const wa = a.sex === 'Male' ? 0 : (a.sex === 'Female' ? 1 : 2);
+            const wb = b.sex === 'Male' ? 0 : (b.sex === 'Female' ? 1 : 2);
+            if (wa !== wb) return wa - wb;
+          } else if (state.sortMode === 'female_first') {
+            const wa = a.sex === 'Female' ? 0 : (a.sex === 'Male' ? 1 : 2);
+            const wb = b.sex === 'Female' ? 0 : (b.sex === 'Male' ? 1 : 2);
+            if (wa !== wb) return wa - wb;
+          }
+          const la = (a.lastName || '').localeCompare(b.lastName || '');
+          return la !== 0 ? la : (a.firstName || '').localeCompare(b.firstName || '');
+        });
+        return list;
+      }
+
+      function detectTermForDate(d) {
+        for (const k of ['t1', 't2', 't3']) {
+          const t = state.terms[k];
+          if (t && t.start && t.end && d >= t.start && d <= t.end) return k;
+        }
+        return null;
+      }
+
+      function setModalVisible(id, show) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.toggle('hidden', !show);
+        m.classList.toggle('flex', show);
+      }
+
+      function downloadCsv(rows, filename) {
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function renderAll() {
+        const sel = document.getElementById('headerClassSelect');
+        sel.innerHTML = state.classes.length
+          ? state.classes.map(c => '<option value="' + esc(c.id) + '" ' + (c.id === state.activeClassId ? 'selected' : '') + '>' + esc(c.grade + ' - ' + c.section + ' (' + c.subject + ')') + '</option>').join('')
+          : '<option value="">-- No Classes Created --</option>';
+
+        for (const t of ['classes', 'attendance', 'grading', 'display']) {
+          const active = state.activeTab === t;
+          document.getElementById('tabPanel-' + t).classList.toggle('hidden', !active);
+          const btn = document.getElementById('tabBtn-' + t);
+          btn.className = 'py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition cursor-pointer flex items-center gap-2 ' +
+            (active ? 'bg-white text-indigo-800 shadow-xs' : 'text-indigo-100 hover:bg-white/10');
+        }
+
+        const progMap = {
+          classes: 'Step 1 of 4: Classes & Students — create a class, set terms, and add/edit your roster.',
+          attendance: 'Step 2 of 4: Attendance (P/A/E) — mark or edit daily attendance anytime.',
+          grading: 'Step 3 of 4: Grading & Tests — create tests and encode/edit scores anytime.',
+          display: 'Step 4 of 4: Display — review reports or export CSV.'
+        };
+        document.getElementById('sequenceProgressText').textContent = progMap[state.activeTab] || progMap.classes;
+
+        renderClasses();
+        renderAttendance();
+        renderGrading();
+        if (state.activeTab === 'display') renderDisplay();
+      }
+
+      function renderClasses() {
+        for (const k of ['t1', 't2', 't3']) {
+          document.getElementById('termStart-' + k).value = state.terms[k]?.start || '';
+          document.getElementById('termEnd-' + k).value = state.terms[k]?.end || '';
+          const s = state.terms[k]?.start || '';
+          const e = state.terms[k]?.end || '';
+          document.getElementById('termDurationBadge-' + k).textContent = (s && e) ? (s + ' to ' + e) : 'Not set';
+        }
+
+        const sec = document.getElementById('savedClassesSection');
+        const grid = document.getElementById('savedClassesGrid');
+        const rosterPanel = document.getElementById('rosterPanel');
+        if (!state.classes.length) { sec.classList.add('hidden'); rosterPanel.classList.add('hidden'); return; }
+        sec.classList.remove('hidden');
+        grid.innerHTML = state.classes.map(c =>
+          '<div class="rounded-xl border p-3.5 ' + (c.id === state.activeClassId ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-white') + '">' +
+            '<button type="button" data-select-class="' + esc(c.id) + '" class="w-full text-left cursor-pointer">' +
+              '<div class="text-sm font-bold text-slate-900">' + esc(c.grade + ' - ' + c.section) + '</div>' +
+              '<div class="text-xs text-indigo-700">' + esc(c.subject) + (c.schoolYear ? ' &bull; ' + esc(c.schoolYear) : '') + '</div>' +
+              '<div class="text-[11px] text-slate-500 mt-1">' + (c.students?.length || 0) + ' students &bull; ' + (c.tests?.length || 0) + ' tests</div>' +
+            '</button>' +
+            '<div class="mt-2 pt-2 border-t border-slate-200/70 flex justify-end">' +
+              '<button type="button" data-edit-class="' + esc(c.id) + '" class="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer">Edit Class / Grade</button>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+
+        const cls = getActiveClass();
+        if (!cls) return;
+        rosterPanel.classList.remove('hidden');
+        document.getElementById('rosterPanelTitle').textContent = cls.grade + ' - ' + cls.section + ' Roster';
+
+        const maleCount = cls.students.filter(s => s.sex === 'Male').length;
+        const femaleCount = cls.students.filter(s => s.sex === 'Female').length;
+        document.getElementById('rosterGenderCounts').innerHTML =
+          '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Total: ' + cls.students.length + '</span>' +
+          '<span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700">Male: ' + maleCount + '</span>' +
+          '<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">Female: ' + femaleCount + '</span>';
+
+        const rows = getSortedFilteredStudents(cls);
+        document.getElementById('rosterTableBody').innerHTML = rows.length
+          ? rows.map((s, i) =>
+              '<tr>' +
+                '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+                '<td class="py-2.5 px-3 font-mono-num text-xs">' + esc(s.lrn || '-') + '</td>' +
+                '<td class="py-2.5 px-3 font-semibold">' + esc(s.lastName) + '</td>' +
+                '<td class="py-2.5 px-3">' + esc(s.firstName) + '</td>' +
+                '<td class="py-2.5 px-3">' +
+                  '<select data-inline-sex="' + esc(s.id) + '" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold">' +
+                    '<option value="" ' + (!s.sex ? 'selected' : '') + '>--</option>' +
+                    '<option value="Male" ' + (s.sex === 'Male' ? 'selected' : '') + '>Male</option>' +
+                    '<option value="Female" ' + (s.sex === 'Female' ? 'selected' : '') + '>Female</option>' +
+                  '</select>' +
+                '</td>' +
+                '<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">' +
+                  '<button type="button" data-edit-student="' + esc(s.id) + '" class="text-xs text-indigo-700 font-semibold hover:underline cursor-pointer">Edit</button>' +
+                  '<button type="button" data-del-student="' + esc(s.id) + '" class="text-xs text-rose-600 font-semibold hover:underline cursor-pointer">Delete</button>' +
+                '</td>' +
+              '</tr>'
+            ).join('')
+          : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No students yet.</td></tr>';
+      }
+
+      function renderAttendance() {
+        const cls = getActiveClass();
+        document.getElementById('attendanceDateInput').value = state.attendanceDate;
+        const det = detectTermForDate(state.attendanceDate);
+        const term = det || state.entryTerm || 't1';
+        document.getElementById('attendanceMatchedTermBadge').textContent = det ? ('Auto: ' + TERM_LABELS[det]) : TERM_LABELS[term];
+        const dayMap = cls?.attendance?.[term]?.[state.attendanceDate] || {};
+        const tbody = document.getElementById('attendanceEntryTableBody');
+        if (!cls || !cls.students.length) { tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Select a class with students in Step 1.</td></tr>'; return; }
+        const students = getSortedFilteredStudents(cls);
+        tbody.innerHTML = students.map((s, i) => {
+          const cur = dayMap[s.id] || '';
+          let p=0,a=0,e=0;
+          Object.values(cls.attendance[term] || {}).forEach(d => { if (d[s.id]==='P') p++; else if (d[s.id]==='A') a++; else if (d[s.id]==='E') e++; });
+          const mk = (c, lbl, activeCls) => '<button type="button" data-att-stu="' + esc(s.id) + '" data-att-code="' + c + '" class="px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ' + (cur===c ? activeCls : 'bg-white text-slate-600 border-slate-300') + '">' + lbl + '</button>';
+          return '<tr>' +
+            '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+            '<td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td>' +
+            '<td class="py-2.5 px-3">' + esc(s.sex || '-') + '</td>' +
+            '<td class="py-2.5 px-3 text-center"><div class="inline-flex gap-1.5">' + mk('P','P','bg-emerald-600 text-white border-emerald-600') + mk('A','A','bg-rose-600 text-white border-rose-600') + mk('E','E','bg-amber-500 text-white border-amber-500') + '</div></td>' +
+            '<td class="py-2.5 px-3 text-center font-mono-num text-xs">P:' + p + ' A:' + a + ' E:' + e + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderGrading() {
+        const cls = getActiveClass();
+        document.querySelectorAll('[data-entry-term]').forEach(btn => {
+          const k = btn.getAttribute('data-entry-term');
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (state.entryTerm===k ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700');
+        });
+        const termSel = document.getElementById('testTermSelect');
+        if (termSel) termSel.value = state.entryTerm;
+
+        const tests = (cls?.tests || []).filter(t => t.term === state.entryTerm);
+        const sel = document.getElementById('entryTestSelect');
+        const card = document.getElementById('scoreEntryCard');
+        const delBtn = document.getElementById('deleteTestBtn');
+        const students = getSortedFilteredStudents(cls);
+
+        if (!cls) {
+          sel.innerHTML = '<option value="">-- Create or select a class in Step 1 --</option>';
+          card.classList.add('hidden');
+          delBtn.classList.add('hidden');
+          return;
+        }
+
+        if (!tests.length) {
+          sel.innerHTML = '<option value="">-- No test in ' + TERM_LABELS[state.entryTerm] + ' yet (create one above) --</option>';
+          delBtn.classList.add('hidden');
+          card.classList.remove('hidden');
+          document.getElementById('entryMaxScoreLabel').textContent = '--';
+          document.getElementById('scoreEntryTableBody').innerHTML = students.length
+            ? students.map((s, i) =>
+                '<tr>' +
+                  '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+                  '<td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td>' +
+                  '<td class="py-2.5 px-3">' + esc(s.sex || '-') + '</td>' +
+                  '<td class="py-2.5 px-3 text-right text-xs text-slate-400 italic">Create test to encode</td>' +
+                  '<td class="py-2.5 px-3 text-center font-mono-num text-slate-400">--</td>' +
+                '</tr>'
+              ).join('')
+            : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No students in this class yet.</td></tr>';
+          return;
+        }
+
+        if (!tests.some(t => t.id === state.activeTestId)) state.activeTestId = tests[0].id;
+        sel.innerHTML = tests.map(t => '<option value="' + esc(t.id) + '" ' + (t.id===state.activeTestId?'selected':'') + '>' + esc(t.name + ' (/' + t.maxScore + ')') + '</option>').join('');
+        const tst = tests.find(t => t.id === state.activeTestId) || tests[0];
+        card.classList.remove('hidden');
+        delBtn.classList.remove('hidden');
+        document.getElementById('entryMaxScoreLabel').textContent = tst.maxScore;
+
+        document.getElementById('scoreEntryTableBody').innerHTML = students.length
+          ? students.map((s, i) => {
+              const sc = tst.scores[s.id];
+              const pct = (sc != null && !isNaN(sc)) ? ((sc / tst.maxScore) * 100).toFixed(1) + '%' : '--';
+              return '<tr>' +
+                '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+                '<td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td>' +
+                '<td class="py-2.5 px-3">' + esc(s.sex || '-') + '</td>' +
+                '<td class="py-2.5 px-3 text-right whitespace-nowrap">' +
+                  '<input type="number" step="any" min="0" max="' + tst.maxScore + '" data-score-stu="' + esc(s.id) + '" value="' + (sc ?? '') + '" class="w-24 px-2.5 py-1.5 text-right font-mono-num rounded-lg border border-slate-300" />' +
+                  (sc != null ? ' <button type="button" data-clear-score="' + esc(s.id) + '" class="text-[11px] text-rose-600 font-semibold ml-1 cursor-pointer">Clear</button>' : '') +
+                '</td>' +
+                '<td class="py-2.5 px-3 text-center font-mono-num" id="pct_' + esc(s.id) + '">' + pct + '</td>' +
+              '</tr>';
+            }).join('')
+          : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No students in this class yet.</td></tr>';
+      }
+
+      function renderDisplay() {
+        const cls = getActiveClass();
+        const mode = state.displayMode || 'all';
+        document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ' + (btn.getAttribute('data-mode-btn')===mode ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700');
+        });
+        document.querySelectorAll('[data-disp-term]').forEach(btn => {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ' + (btn.getAttribute('data-disp-term')===state.displayTerm ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700');
+        });
+        document.getElementById('singleTestDisplayView').classList.toggle('hidden', mode !== 'single');
+        document.getElementById('allTestsDisplayView').classList.toggle('hidden', mode !== 'all');
+        document.getElementById('attendanceDisplayView').classList.toggle('hidden', mode !== 'attendance');
+        if (!cls) return;
+
+        const students = getSortedFilteredStudents(cls);
+        const tests = state.displayTerm === 'all' ? cls.tests : cls.tests.filter(t => t.term === state.displayTerm);
+        const sel = document.getElementById('displaySingleTestSelect');
+        sel.innerHTML = tests.map(t => '<option value="' + esc(t.id) + '" ' + (t.id===state.activeTestId?'selected':'') + '>' + esc(t.name) + '</option>').join('');
+        const activeT = tests.find(t => t.id === state.activeTestId) || tests[0];
+
+        const termShort = { t1: 'T1', t2: 'T2', t3: 'T3', all: 'ALL' }[state.displayTerm] || 'ALL';
+        const filterLbl = document.getElementById('displayTermFilterLabel');
+        if (filterLbl) {
+          filterLbl.textContent = mode === 'attendance'
+            ? 'Attendance Term:'
+            : (mode === 'all' ? 'Scores Term:' : 'Term:');
+        }
+
+        if (mode === 'single') {
+          document.getElementById('singleReportTitle').textContent = 'Single Test Report (' + termShort + ')';
+          document.getElementById('singleTestTableBody').innerHTML = activeT ? students.map((s, i) => {
+            const sc = activeT.scores[s.id];
+            const pct = (sc != null && !isNaN(sc)) ? ((sc / activeT.maxScore) * 100).toFixed(1) : null;
+            return '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td><td class="py-2.5 px-3 text-center font-mono-num">' + (sc ?? '&mdash;') + ' / ' + activeT.maxScore + '</td><td class="py-2.5 px-3 text-center font-mono-num">' + (pct ? pct + '%' : '--') + '</td><td class="py-2.5 px-3 text-right">' + (pct == null ? 'No Score' : (parseFloat(pct)>=75 ? 'Passing' : 'Needs Help')) + '</td></tr>';
+          }).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No test selected.</td></tr>';
+        } else if (mode === 'all') {
+          document.getElementById('masterReportTitle').textContent = 'View All Scores — ' + termShort + ' (' + tests.length + ' test' + (tests.length===1?'':'s') + ')';
+          document.getElementById('masterTableHead').innerHTML = tests.length
+            ? '<tr class="bg-slate-50 border-b text-xs uppercase"><th class="py-3 px-3">#</th><th class="py-3 px-3">Student</th>' + tests.map(t => '<th class="py-3 px-3 text-center">' + esc(t.name) + ' <span class="text-indigo-700">[' + (t.term||'t1').toUpperCase() + ']</span> /' + t.maxScore + '</th>').join('') + '</tr>'
+            : '<tr class="bg-slate-50 border-b text-xs uppercase"><th class="py-3 px-3">#</th><th class="py-3 px-3">Student</th><th class="py-3 px-3 text-center">No tests in ' + termShort + '</th></tr>';
+          document.getElementById('masterTableBody').innerHTML = students.length
+            ? students.map((s, i) => '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td>' + (tests.length ? tests.map(t => '<td class="py-2.5 px-3 text-center font-mono-num">' + (t.scores[s.id] ?? '&mdash;') + '</td>').join('') : '<td class="py-2.5 px-3 text-center text-slate-400">&mdash;</td>') + '</tr>').join('')
+            : '<tr><td colspan="3" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+        } else {
+          document.getElementById('attendanceReportTitle').textContent = 'View All Attendance — ' + termShort;
+          document.getElementById('attendanceDisplayTableBody').innerHTML = students.length
+            ? students.map((s, i) => {
+                let p=0,a=0,e=0;
+                ['t1','t2','t3'].forEach(tk => { if (state.displayTerm!=='all' && state.displayTerm!==tk) return; Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
+                const tot = p+a+e;
+                return '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td><td class="py-2.5 px-3 text-center text-emerald-700 font-bold">' + p + '</td><td class="py-2.5 px-3 text-center text-rose-700 font-bold">' + a + '</td><td class="py-2.5 px-3 text-center text-amber-700 font-bold">' + e + '</td><td class="py-2.5 px-3 text-center font-bold">' + tot + '</td></tr>';
+              }).join('')
+            : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+        }
+      }
+
+      // Event Delegation (Click)
+      document.addEventListener('click', function (ev) {
+        const t = ev.target.closest('button, [data-tab], [data-display-mode], [data-action]');
+        if (!t) return;
+
+        const tab = t.getAttribute('data-tab');
+        if (tab) { state.activeTab = tab; saveState(); renderAll(); return; }
+
+        const dispMode = t.getAttribute('data-display-mode');
+        if (dispMode) { state.displayMode = dispMode; state.activeTab = 'display'; saveState(); renderAll(); return; }
+
+        const modeBtn = t.getAttribute('data-mode-btn');
+        if (modeBtn) { state.displayMode = modeBtn; saveState(); renderDisplay(); return; }
+
+        const dispTerm = t.getAttribute('data-disp-term');
+        if (dispTerm) { state.displayTerm = dispTerm; saveState(); renderDisplay(); return; }
+
+        const entryTerm = t.getAttribute('data-entry-term');
+        if (entryTerm) { state.entryTerm = entryTerm; saveState(); renderAll(); return; }
+
+        const selClass = t.getAttribute('data-select-class');
+        if (selClass) { state.activeClassId = selClass; saveState(); renderAll(); return; }
+
+        const editClassId = t.getAttribute('data-edit-class');
+        if (editClassId) {
+          const cls = state.classes.find(c => c.id === editClassId);
+          if (cls) {
+            document.getElementById('editClassId').value = cls.id;
+            document.getElementById('editGradeSelect').value = cls.grade || '';
+            document.getElementById('editSectionInput').value = cls.section || '';
+            document.getElementById('editSchoolYearInput').value = cls.schoolYear || '';
+            document.getElementById('editSubjectSelect').value = cls.subject || '';
+            setModalVisible('editClassModal', true);
+          }
+          return;
+        }
+
+        const editStuId = t.getAttribute('data-edit-student');
+        if (editStuId) {
+          const cls = getActiveClass();
+          const s = cls?.students.find(st => st.id === editStuId);
+          if (s) {
+            document.getElementById('editStudentId').value = s.id;
+            document.getElementById('editStudentLrn').value = s.lrn || '';
+            document.getElementById('editStudentSex').value = s.sex || '';
+            document.getElementById('editStudentLastName').value = s.lastName || '';
+            document.getElementById('editStudentFirstName').value = s.firstName || '';
+            setModalVisible('editStudentModal', true);
+          }
+          return;
+        }
+
+        const delStuId = t.getAttribute('data-del-student');
+        if (delStuId) {
+          const cls = getActiveClass();
+          if (cls) { cls.students = cls.students.filter(s => s.id !== delStuId); saveState(); showToast('Student removed.'); renderAll(); }
+          return;
+        }
+
+        const attStuId = t.getAttribute('data-att-stu');
+        const attCode = t.getAttribute('data-att-code');
+        if (attStuId && attCode) {
+          const cls = getActiveClass();
+          if (!cls) return;
+          const term = detectTermForDate(state.attendanceDate) || state.entryTerm || 't1';
+          cls.attendance[term] = cls.attendance[term] || {};
+          cls.attendance[term][state.attendanceDate] = cls.attendance[term][state.attendanceDate] || {};
+          if (cls.attendance[term][state.attendanceDate][attStuId] === attCode) delete cls.attendance[term][state.attendanceDate][attStuId];
+          else cls.attendance[term][state.attendanceDate][attStuId] = attCode;
+          saveState(); renderAttendance();
+          return;
+        }
+
+        const clearScoreId = t.getAttribute('data-clear-score');
+        if (clearScoreId) {
+          const cls = getActiveClass();
+          const tst = cls?.tests.find(x => x.id === state.activeTestId);
+          if (tst) { delete tst.scores[clearScoreId]; saveState(); renderGrading(); }
+          return;
+        }
+
+        const act = t.getAttribute('data-action');
+        if (!act) return;
+        const cls = getActiveClass();
+        const term = detectTermForDate(state.attendanceDate) || state.entryTerm || 't1';
+
+        if (act === 'open-backup') {
+          document.getElementById('jsonBackupTextarea').value = JSON.stringify(state, null, 2);
+          setModalVisible('jsonBackupModal', true);
+        } else if (act === 'close-backup') {
+          setModalVisible('jsonBackupModal', false);
+        } else if (act === 'export-json') {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'Class-Tracker-Backup-' + todayIso() + '.json';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } else if (act === 'copy-json') {
+          navigator.clipboard?.writeText(document.getElementById('jsonBackupTextarea').value || JSON.stringify(state, null, 2));
+          showToast('JSON copied.');
+        } else if (act === 'restore-json') {
+          try {
+            const p = JSON.parse(document.getElementById('jsonBackupTextarea').value);
+            if (!p || !Array.isArray(p.classes)) throw new Error('Invalid JSON backup.');
+            state = Object.assign({}, state, p); state.activeTab = 'classes'; saveState();
+            setModalVisible('jsonBackupModal', false); showToast('Backup restored.'); renderAll();
+          } catch (err) { showToast(err.message, true); }
+        } else if (act === 'open-paste') {
+          setModalVisible('pasteRosterModal', true);
+        } else if (act === 'close-paste') {
+          setModalVisible('pasteRosterModal', false);
+        } else if (act === 'import-paste') {
+          if (!cls) return;
+          const raw = document.getElementById('pasteRosterTextarea').value || '';
+          raw.split(/\r?\n/).forEach((line, idx) => {
+            const parts = line.split(/\t|,/).map(s => s.trim());
+            if (!parts[0]) return;
+            const hasLrn = parts.length >= 4;
+            cls.students.push({ id: 'stu_' + Date.now() + '_' + idx, lrn: hasLrn?parts[0]:'', lastName: parts[hasLrn?1:0]||'', firstName: parts[hasLrn?2:1]||'', sex: parts[hasLrn?3:2]||'' });
+          });
+          setModalVisible('pasteRosterModal', false); saveState(); showToast('Roster imported.'); renderAll();
+        } else if (act === 'close-edit-student') {
+          setModalVisible('editStudentModal', false);
+        } else if (act === 'close-edit-class') {
+          setModalVisible('editClassModal', false);
+        } else if (act === 'save-terms') {
+          for (const k of ['t1','t2','t3']) {
+            state.terms[k] = { start: document.getElementById('termStart-' + k).value || '', end: document.getElementById('termEnd-' + k).value || '' };
+          }
+          saveState(); showToast('Term durations saved.'); renderAll();
+        } else if (act === 'download-template') {
+          downloadCsv(['LRN,Last Name,First Name,Sex', '136482910001,Dela Cruz,Juan,Male'], 'student_batch_template.csv');
+        } else if (act === 'mark-all-p') {
+          if (!cls) return;
+          cls.attendance[term] = cls.attendance[term] || {};
+          cls.attendance[term][state.attendanceDate] = {};
+          cls.students.forEach(s => { cls.attendance[term][state.attendanceDate][s.id] = 'P'; });
+          saveState(); showToast('Marked all Present.'); renderAttendance();
+        } else if (act === 'clear-date-att') {
+          if (cls?.attendance?.[term]?.[state.attendanceDate]) {
+            delete cls.attendance[term][state.attendanceDate]; saveState(); showToast('Cleared date.'); renderAttendance();
+          }
+        } else if (act === 'delete-test') {
+          if (!cls) return;
+          cls.tests = cls.tests.filter(x => x.id !== state.activeTestId);
+          state.activeTestId = cls.tests[0] ? cls.tests[0].id : '';
+          saveState(); showToast('Test deleted.'); renderAll();
+        } else if (act === 'csv-single') {
+          const tst = cls?.tests.find(x => x.id === state.activeTestId) || cls?.tests[0];
+          if (!cls || !tst) return;
+          const rows = ['No.,Student,Sex,Score,Max,%'];
+          getSortedFilteredStudents(cls).forEach((s, i) => {
+            const sc = tst.scores[s.id];
+            const pct = (sc != null && !isNaN(sc)) ? ((sc / tst.maxScore) * 100).toFixed(1) + '%' : '';
+            rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', sc ?? '', tst.maxScore, pct].join(','));
+          });
+          downloadCsv(rows, 'Single_Test.csv');
+        } else if (act === 'csv-all') {
+          if (!cls) return;
+          const tests = state.displayTerm === 'all' ? cls.tests : cls.tests.filter(t => t.term === state.displayTerm);
+          const rows = [['No.', 'Student', 'Sex', ...tests.map(t => '"' + t.name + ' /' + t.maxScore + '"')].join(',')];
+          getSortedFilteredStudents(cls).forEach((s, i) => {
+            rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', ...tests.map(t => t.scores[s.id] ?? '')].join(','));
+          });
+          downloadCsv(rows, 'All_Tests_Matrix.csv');
+        } else if (act === 'csv-att') {
+          if (!cls) return;
+          const rows = ['No.,Student,Sex,P,A,E'];
+          getSortedFilteredStudents(cls).forEach((s, i) => {
+            let p=0,a=0,e=0;
+            ['t1','t2','t3'].forEach(tk => { if (state.displayTerm!=='all' && state.displayTerm!==tk) return; Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
+            rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', p, a, e].join(','));
+          });
+          downloadCsv(rows, 'Attendance.csv');
+        }
+      });
+
+      // Event Delegation (Change & Input)
+      document.addEventListener('change', function (ev) {
+        const el = ev.target;
+        if (el.id === 'headerClassSelect') { state.activeClassId = el.value; saveState(); renderAll(); return; }
+        if (el.id === 'gradeSelect') {
+          const inp = document.getElementById('customGradeInput');
+          const isCustom = el.value === '__custom__';
+          inp.classList.toggle('hidden', !isCustom); inp.required = isCustom; if (isCustom) inp.focus();
+          return;
+        }
+        if (el.classList.contains('term-date-input')) {
+          for (const k of ['t1','t2','t3']) {
+            const s = document.getElementById('termStart-' + k).value || '';
+            const e = document.getElementById('termEnd-' + k).value || '';
+            document.getElementById('termDurationBadge-' + k).textContent = (s && e) ? (s + ' to ' + e) : 'Not set';
+          }
+          return;
+        }
+        if (el.id === 'rosterSortSelect') { state.sortMode = el.value; saveState(); renderAll(); return; }
+        if (el.id === 'rosterSexFilterSelect') { state.rosterSexFilter = el.value; saveState(); renderAll(); return; }
+        if (el.id === 'attendanceDateInput') {
+          state.attendanceDate = el.value || todayIso();
+          const det = detectTermForDate(state.attendanceDate);
+          if (det) state.entryTerm = det;
+          saveState(); renderAll(); return;
+        }
+        if (el.id === 'entryTestSelect' || el.id === 'displaySingleTestSelect') { state.activeTestId = el.value; saveState(); renderAll(); return; }
+        const inlineSexId = el.getAttribute('data-inline-sex');
+        if (inlineSexId) {
+          const cls = getActiveClass();
+          const s = cls?.students.find(st => st.id === inlineSexId);
+          if (s) { s.sex = el.value; saveState(); showToast('Sex updated.'); renderAll(); }
+          return;
+        }
+        if (el.id === 'importJsonFileInput') {
+          const f = el.files?.[0];
+          if (!f) return;
+          f.text().then(txt => {
+            const p = JSON.parse(txt);
+            if (!p || !Array.isArray(p.classes)) throw new Error('Invalid JSON backup.');
+            state = Object.assign({}, state, p); state.activeTab = 'classes'; saveState();
+            setModalVisible('jsonBackupModal', false); showToast('Backup imported.'); renderAll();
+          }).catch(err => showToast(err.message, true));
+          el.value = '';
+          return;
+        }
+        if (el.id === 'batchUploadInput') {
+          const f = el.files?.[0]; const cls = getActiveClass();
+          if (!f || !cls) return;
+          const reader = new FileReader();
+          reader.onload = e => {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+            rows.forEach((r, idx) => {
+              if (idx === 0 && /lrn|last/i.test(String(r[0]))) return;
+              const hasLrn = r.length >= 4;
+              const lrn = hasLrn ? String(r[0]).trim() : '';
+              const lastName = String(r[hasLrn?1:0] || '').trim();
+              const firstName = String(r[hasLrn?2:1] || '').trim();
+              const sex = String(r[hasLrn?3:2] || '').trim();
+              if (lastName || firstName) cls.students.push({ id: 'stu_' + Date.now() + '_' + idx, lrn, lastName: lastName || 'Unknown', firstName: firstName || 'Student', sex });
+            });
+            saveState(); showToast('Roster imported.'); renderAll();
+          };
+          reader.readAsArrayBuffer(f);
+          el.value = '';
+        }
+      });
+
+      document.addEventListener('input', function (ev) {
+        const el = ev.target;
+        const stuId = el.getAttribute('data-score-stu');
+        if (!stuId) return;
+        const cls = getActiveClass();
+        const tst = cls?.tests.find(x => x.id === state.activeTestId);
+        if (!tst) return;
+        if (el.value === '') { delete tst.scores[stuId]; saveState(); const b = document.getElementById('pct_' + stuId); if (b) b.textContent = '--'; return; }
+        const num = parseFloat(el.value);
+        if (isNaN(num) || num < 0) return;
+        if (num > tst.maxScore) { el.classList.add('border-rose-500', 'bg-rose-50'); return; }
+        el.classList.remove('border-rose-500', 'bg-rose-50');
+        tst.scores[stuId] = num; saveState();
+        const b = document.getElementById('pct_' + stuId);
+        if (b) b.textContent = ((num / tst.maxScore) * 100).toFixed(1) + '%';
+      });
+
+      // Forms
+      document.addEventListener('submit', function (ev) {
+        const form = ev.target;
+        ev.preventDefault();
+        if (form.id === 'createClassForm') {
+          const sel = document.getElementById('gradeSelect');
+          const customInp = document.getElementById('customGradeInput');
+          const grade = sel.value === '__custom__' ? (customInp.value || '').trim() : sel.value;
+          const section = document.getElementById('sectionInput').value.trim();
+          const schoolYear = document.getElementById('schoolYearInput').value.trim();
+          const subject = document.getElementById('subjectSelect').value.trim();
+          if (!grade || !section || !subject) return;
+          const cls = { id: 'cls_' + Date.now(), grade, section, schoolYear, subject, students: [], tests: [], attendance: { t1: {}, t2: {}, t3: {} } };
+          state.classes.push(cls); state.activeClassId = cls.id; saveState();
+          form.reset(); customInp.classList.add('hidden'); customInp.required = false;
+          showToast('Class created.'); renderAll();
+        } else if (form.id === 'addStudentForm') {
+          const cls = getActiveClass(); if (!cls) return;
+          cls.students.push({ id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), lrn: document.getElementById('manualLrnInput').value.trim(), sex: document.getElementById('manualSexSelect').value, lastName: document.getElementById('manualLastNameInput').value.trim(), firstName: document.getElementById('manualFirstNameInput').value.trim() });
+          saveState(); form.reset(); showToast('Student added.'); renderAll();
+        } else if (form.id === 'createTestForm') {
+          const cls = getActiveClass(); if (!cls) return;
+          const name = document.getElementById('testNameInput').value.trim();
+          const term = document.getElementById('testTermSelect').value || state.entryTerm;
+          const maxScore = parseFloat(document.getElementById('testMaxScoreInput').value) || 20;
+          const tst = { id: 'tst_' + Date.now(), name, term, maxScore, scores: {} };
+          cls.tests.push(tst); state.entryTerm = term; state.activeTestId = tst.id; saveState();
+          document.getElementById('testNameInput').value = ''; showToast('Test created.'); renderAll();
+        } else if (form.id === 'editStudentForm') {
+          const cls = getActiveClass();
+          const s = cls?.students.find(st => st.id === document.getElementById('editStudentId').value);
+          if (!s) return;
+          s.lrn = document.getElementById('editStudentLrn').value.trim();
+          s.sex = document.getElementById('editStudentSex').value;
+          s.lastName = document.getElementById('editStudentLastName').value.trim() || s.lastName;
+          s.firstName = document.getElementById('editStudentFirstName').value.trim() || s.firstName;
+          saveState(); setModalVisible('editStudentModal', false); showToast('Student updated.'); renderAll();
+        } else if (form.id === 'editClassForm') {
+          const cls = state.classes.find(c => c.id === document.getElementById('editClassId').value);
+          if (!cls) return;
+          cls.grade = document.getElementById('editGradeSelect').value.trim() || cls.grade;
+          cls.section = document.getElementById('editSectionInput').value.trim() || cls.section;
+          cls.schoolYear = document.getElementById('editSchoolYearInput').value.trim();
+          cls.subject = document.getElementById('editSubjectSelect').value.trim() || cls.subject;
+          saveState(); setModalVisible('editClassModal', false); showToast('Class updated.'); renderAll();
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', function () { loadState(); renderAll(); });
+    })();
+  </script>
+</body>
+</html>
