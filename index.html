@@ -297,102 +297,9 @@
       input, select, textarea { font-size: 16px; }
     }
 
-    /* Splash / Loading Overlay */
-    .splash-overlay {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      z-index: 9999;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-    .splash-overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .splash-card {
-      max-width: 440px;
-      width: 100%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 20px;
-      padding: 30px 24px;
-      text-align: center;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
-    }
-    .splash-logo {
-      width: 68px;
-      height: 68px;
-      margin: 0 auto 16px auto;
-      border-radius: 18px;
-      background: #ffffff;
-      color: #1e3a8a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.65rem;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-    }
-    .splash-title {
-      font-size: 1.45rem;
-      font-weight: 800;
-      margin: 0 0 6px 0;
-    }
-    .splash-maker {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #bfdbfe;
-      margin: 0 0 18px 0;
-    }
-    .splash-spinner {
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 14px auto;
-      border: 3.5px solid rgba(255, 255, 255, 0.25);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: spin 0.85s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    .splash-support {
-      font-size: 0.86rem;
-      color: #e2e8f0;
-      margin: 0;
-      line-height: 1.45;
-    }
-    .splash-support a {
-      color: #93c5fd;
-      font-weight: 700;
-      text-decoration: none;
-    }
-
   </style>
 </head>
 <body>
-
-<!-- Splash Screen on APK / App Load -->
-<div class="splash-overlay" id="splashScreen" role="status" aria-live="polite">
-  <div class="splash-card">
-    <div class="splash-logo">DGT</div>
-    <h1 class="splash-title">Grade &amp; Attendance Tracker</h1>
-    <p class="splash-maker">Made by DGT</p>
-    <div class="splash-spinner" aria-hidden="true"></div>
-    <p class="splash-support">
-      For bugs and issues, please contact<br>
-      <a href="mailto:rtb.ubox@gmail.com">rtb.ubox@gmail.com</a>
-    </p>
-  </div>
-</div>
-
 
 <header>
   <div class="header-top">
@@ -652,11 +559,6 @@
       </div>
     </div>
   </section>
-
-  <footer style="text-align:center;color:var(--muted);font-size:0.84rem;margin-top:24px;padding:12px 8px;">
-    Made by <strong>DGT</strong> • For bugs and issues, please contact
-    <a href="mailto:rtb.ubox@gmail.com" style="color:var(--primary);font-weight:700;text-decoration:none;">rtb.ubox@gmail.com</a>
-  </footer>
 </main>
 
 
@@ -854,9 +756,7 @@
     if (!file) return;
     if (!classId) { alert("Create a class first before uploading a roster."); input.value = ""; return; }
     const text = await file.text();
-    const lines = text.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let added = 0;
     lines.forEach((line, idx) => {
       const parts = line.split(",").map(p => p.replace(/^"|"$/g, "").trim());
@@ -1070,9 +970,7 @@
       });
       rows.push([s.lrn, `"${s.name}"`, s.sex, term, p, a, e]);
     });
-    downloadTextFile(rows.map(r => r.join(",")).join("
-"), `SF2-Attendance-${term}.csv`, "text/csv");
-  }
+    downloadTextFile(rows.map(r => r.join(",")).join("\n"),   }
 
   function exportScoreMatrixCsv() {
     const classId = appState.preferences.activeClassId;
@@ -1084,9 +982,7 @@
     roster.forEach(s => {
       rows.push([s.lrn, `"${s.name}"`, ...tests.map(t => appState.scores[`${t.id}|${s.id}`] ?? "")]);
     });
-    downloadTextFile(rows.map(r => r.join(",")).join("
-"), `Score-Matrix-${term}.csv`, "text/csv");
-  }
+    downloadTextFile(rows.map(r => r.join(",")).join("\n"),   }
 
   function downloadTextFile(content, filename, mime) {
     try {
@@ -1215,13 +1111,7 @@
     updateBackupBadge();
     syncClassDropdowns();
     renderDisplayTab();
-
-    // Dismiss splash screen after initial load
-    setTimeout(() => {
-      const splash = document.getElementById("splashScreen");
-      if (splash) splash.classList.add("hidden");
-    }, 1600);
-  });
+});
 
 </script>
 </body>
