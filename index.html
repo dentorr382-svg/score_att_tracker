@@ -617,10 +617,15 @@
             <h3 id="attendanceReportTitle" class="text-base font-bold text-slate-900">Attendance Summary</h3>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-att-view="summary" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-indigo-600 text-white">Summary (P/A/E)</button>
-              <button type="button" data-att-view="daily" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-700">By Day (Matrix)</button>
+              <button type="button" data-att-view="daily" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-700">Recorded Days</button>
+              <button type="button" data-att-view="term_range" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-700">By Term (All Days)</button>
               <select id="attendanceDayFilterSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hidden">
                 <option value="all">All Recorded Dates</option>
               </select>
+              <label id="attendanceWeekdaysOnlyLabel" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer hidden">
+                <input type="checkbox" id="attendanceWeekdaysOnlyCheckbox" class="rounded cursor-pointer" />
+                <span>Mon&ndash;Fri only</span>
+              </label>
             </div>
           </div>
           <div id="attendanceSummaryWrap" class="overflow-x-auto rounded-xl border border-slate-200">
@@ -676,6 +681,7 @@
         displayMode: 'all',
         attendanceViewMode: 'summary',
         attendanceDayFilter: 'all',
+        attendanceWeekdaysOnly: false,
         sortMode: 'alpha',
         rosterSexFilter: 'all'
       };
@@ -706,6 +712,7 @@
           displayMode: 'all',
           attendanceViewMode: 'summary',
           attendanceDayFilter: 'all',
+          attendanceWeekdaysOnly: false,
           sortMode: 'alpha',
           rosterSexFilter: 'all'
         };
@@ -970,6 +977,56 @@
           : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No students in this class yet.</td></tr>';
       }
 
+      function parseIsoDateLocal(iso) {
+        const parts = String(iso || '').split('-');
+        if (parts.length !== 3) return null;
+        const y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1, d = parseInt(parts[2], 10);
+        if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+        return new Date(y, m, d);
+      }
+
+      function formatIsoDateLocal(dt) {
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      }
+
+      function expandTermDates(termKey, weekdaysOnly) {
+        const t = state.terms?.[termKey];
+        if (!t || !t.start || !t.end) return [];
+        const start = parseIsoDateLocal(t.start);
+        const end = parseIsoDateLocal(t.end);
+        if (!start || !end || start > end) return [];
+        const out = [];
+        const cur = new Date(start.getTime());
+        let safety = 0;
+        while (cur <= end && safety < 400) {
+          const dow = cur.getDay();
+          if (!weekdaysOnly || (dow !== 0 && dow !== 6)) {
+            const iso = formatIsoDateLocal(cur);
+            const rec = clsAttendanceLookup(termKey, iso);
+            out.push({ term: termKey, date: iso, key: termKey + '|' + iso, records: rec });
+          }
+          cur.setDate(cur.getDate() + 1);
+          safety++;
+        }
+        return out;
+      }
+
+      function clsAttendanceLookup(termKey, isoDate) {
+        const cls = getActiveClass();
+        if (!cls || !cls.attendance) return {};
+        if (cls.attendance[termKey]?.[isoDate]) return cls.attendance[termKey][isoDate];
+        for (const tk of ['t1', 't2', 't3']) {
+          if (cls.attendance[tk]?.[isoDate]) return cls.attendance[tk][isoDate];
+        }
+        return {};
+      }
+
+      function formatShortMonthDay(iso) {
+        const dt = parseIsoDateLocal(iso);
+        if (!dt) return iso;
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
       function renderDisplay() {
         const cls = getActiveClass();
         const mode = state.displayMode || 'all';
@@ -1032,10 +1089,64 @@
             });
           });
 
-          if (attMode === 'daily') {
+          const wkLbl = document.getElementById('attendanceWeekdaysOnlyLabel');
+          const wkChk = document.getElementById('attendanceWeekdaysOnlyCheckbox');
+          if (wkChk) wkChk.checked = !!state.attendanceWeekdaysOnly;
+
+          if (attMode === 'term_range') {
+            sumWrap.classList.add('hidden');
+            dayWrap.classList.remove('hidden');
+            daySel.classList.add('hidden');
+            if (wkLbl) wkLbl.classList.remove('hidden');
+
+            let rangeDates = [];
+            termsToCheck.forEach(tk => {
+              rangeDates = rangeDates.concat(expandTermDates(tk, !!state.attendanceWeekdaysOnly));
+            });
+
+            const missingRangeMsg = state.displayTerm === 'all'
+              ? 'Set start and end dates for Term 1–3 in Step 1 (Term Duration Setup) to view every day.'
+              : ('Set start and end dates for ' + TERM_LABELS[state.displayTerm] + ' in Step 1 (Term Duration Setup) to view every day from start to end.');
+
+            document.getElementById('attendanceReportTitle').textContent = rangeDates.length
+              ? ('Attendance By Term (' + termShort + ') — ' + formatShortMonthDay(rangeDates[0].date) + ' to ' + formatShortMonthDay(rangeDates[rangeDates.length - 1].date) + ' (' + rangeDates.length + ' days)')
+              : ('Attendance By Term — ' + termShort);
+
+            document.getElementById('attendanceDailyHead').innerHTML =
+              '<tr class="bg-slate-50 border-b text-xs uppercase">' +
+                '<th class="py-3 px-3">#</th>' +
+                '<th class="py-3 px-3 sticky left-0 bg-slate-50 z-10">Student</th>' +
+                (rangeDates.length
+                  ? rangeDates.map(d => '<th class="py-3 px-2.5 text-center font-mono-num" title="' + esc(d.date) + '">' + esc(formatShortMonthDay(d.date)) + ' <span class="text-indigo-700">[' + d.term.toUpperCase() + ']</span></th>').join('')
+                  : '<th class="py-3 px-3 text-left text-amber-800 bg-amber-50">' + esc(missingRangeMsg) + '</th>') +
+              '</tr>';
+
+            document.getElementById('attendanceDailyBody').innerHTML = students.length
+              ? students.map((s, i) =>
+                  '<tr>' +
+                    '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+                    '<td class="py-2.5 px-3 font-semibold sticky left-0 bg-white z-10">' + esc(s.lastName + ', ' + s.firstName) + '</td>' +
+                    (rangeDates.length
+                      ? rangeDates.map(d => {
+                          const code = d.records[s.id] || '';
+                          const badge = code === 'P'
+                            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-xs">P</span>'
+                            : code === 'A'
+                              ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-xs">A</span>'
+                              : code === 'E'
+                                ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">E</span>'
+                                : '<span class="text-slate-300">&middot;</span>';
+                          return '<td class="py-2.5 px-2 text-center">' + badge + '</td>';
+                        }).join('')
+                      : '<td class="py-2.5 px-3 text-slate-400">&mdash;</td>') +
+                  '</tr>'
+                ).join('')
+              : '<tr><td colspan="3" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+          } else if (attMode === 'daily') {
             sumWrap.classList.add('hidden');
             dayWrap.classList.remove('hidden');
             daySel.classList.remove('hidden');
+            if (wkLbl) wkLbl.classList.add('hidden');
             const prevDay = state.attendanceDayFilter || 'all';
             daySel.innerHTML = '<option value="all">All Recorded Dates (' + dateEntries.length + ')</option>' +
               dateEntries.map(e => '<option value="' + esc(e.key) + '" ' + (e.key === prevDay ? 'selected' : '') + '>' + esc(e.term.toUpperCase() + ' · ' + e.date) + '</option>').join('');
@@ -1053,7 +1164,7 @@
                 '<th class="py-3 px-3">#</th>' +
                 '<th class="py-3 px-3 sticky left-0 bg-slate-50 z-10">Student</th>' +
                 (visibleDates.length
-                  ? visibleDates.map(d => '<th class="py-3 px-3 text-center font-mono-num">' + esc(d.date.slice(5)) + ' <span class="text-indigo-700">[' + d.term.toUpperCase() + ']</span></th>').join('')
+                  ? visibleDates.map(d => '<th class="py-3 px-3 text-center font-mono-num">' + esc(formatShortMonthDay(d.date)) + ' <span class="text-indigo-700">[' + d.term.toUpperCase() + ']</span></th>').join('')
                   : '<th class="py-3 px-3 text-center text-slate-400">No attendance recorded in ' + termShort + '</th>') +
               '</tr>';
 
@@ -1079,6 +1190,7 @@
                 ).join('')
               : '<tr><td colspan="3" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
           } else {
+            if (wkLbl) wkLbl.classList.add('hidden');
             sumWrap.classList.remove('hidden');
             dayWrap.classList.add('hidden');
             daySel.classList.add('hidden');
@@ -1345,7 +1457,15 @@
         } else if (act === 'csv-att') {
           if (!cls) return;
           const termsToCheck = state.displayTerm === 'all' ? ['t1','t2','t3'] : [state.displayTerm];
-          if (state.attendanceViewMode === 'daily') {
+          if (state.attendanceViewMode === 'term_range') {
+            let rangeDates = [];
+            termsToCheck.forEach(tk => { rangeDates = rangeDates.concat(expandTermDates(tk, !!state.attendanceWeekdaysOnly)); });
+            const rows = [['No.', 'Student', 'Sex', ...rangeDates.map(d => '"' + d.date + ' [' + d.term.toUpperCase() + ']"')].join(',')];
+            getSortedFilteredStudents(cls).forEach((s, i) => {
+              rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', ...rangeDates.map(d => d.records[s.id] || '')].join(','));
+            });
+            downloadCsv(rows, 'Attendance_By_Term_' + state.displayTerm.toUpperCase() + '.csv');
+          } else if (state.attendanceViewMode === 'daily') {
             const dateEntries = [];
             termsToCheck.forEach(tk => {
               const map = cls.attendance?.[tk] || {};
@@ -1399,6 +1519,7 @@
         }
         if (el.id === 'entryTestSelect' || el.id === 'displaySingleTestSelect') { state.activeTestId = el.value; saveState(); renderAll(); return; }
         if (el.id === 'attendanceDayFilterSelect') { state.attendanceDayFilter = el.value; saveState(); renderDisplay(); return; }
+        if (el.id === 'attendanceWeekdaysOnlyCheckbox') { state.attendanceWeekdaysOnly = !!el.checked; saveState(); renderDisplay(); return; }
         const inlineSexId = el.getAttribute('data-inline-sex');
         if (inlineSexId) {
           const cls = getActiveClass();
