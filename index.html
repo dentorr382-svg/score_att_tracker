@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4338ca" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Class &amp; Test Score Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -39,6 +40,9 @@
       <div class="flex flex-wrap items-center gap-2 bg-white/10 px-3 py-2 rounded-xl border border-white/20">
         <button type="button" data-action="open-backup" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition cursor-pointer whitespace-nowrap">
           JSON Backup
+        </button>
+        <button type="button" data-action="open-reset" class="px-3 py-1.5 rounded-lg bg-rose-500/85 hover:bg-rose-600 text-white text-xs font-bold border border-rose-300/40 transition cursor-pointer whitespace-nowrap">
+          Reset / Clear
         </button>
         <label for="headerClassSelect" class="text-xs font-semibold text-indigo-100 whitespace-nowrap">Active Class:</label>
         <select id="headerClassSelect" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer w-full sm:w-56">
@@ -98,6 +102,70 @@
       <div class="flex justify-end gap-2">
         <button type="button" data-action="close-backup" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Close</button>
         <button type="button" data-action="restore-json" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Restore from Text</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Reset & Device Data Management Modal -->
+  <div id="resetDataModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Reset App &amp; Manage Device Data</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Delete a specific class, reset preferences, clear offline cache, or wipe everything back to 0.</p>
+        </div>
+        <button type="button" data-action="close-reset" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+
+      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-between gap-2">
+        <span class="text-xs text-amber-900 font-medium">Want a safety copy first?</span>
+        <button type="button" data-action="export-json" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0">Download JSON Backup</button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Delete Active Class -->
+        <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-900">Delete Selected Class</div>
+            <div id="resetActiveClassLabel" class="text-[11px] text-slate-500">Removes only the currently active class, its students, scores, and attendance.</div>
+          </div>
+          <button type="button" data-action="delete-active-class" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer shrink-0">Delete Class</button>
+        </div>
+
+        <!-- Reset Preferences & View Filters -->
+        <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-900">Reset Preferences &amp; Filters</div>
+            <div class="text-[11px] text-slate-500">Resets active tab, sort order, sex filter, display term, and date back to defaults without deleting classes or scores.</div>
+          </div>
+          <button type="button" data-action="reset-preferences" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer shrink-0">Reset Preferences</button>
+        </div>
+
+        <!-- Clear Service Worker & Browser Cache -->
+        <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-900">Clear Offline Cache &amp; Reload</div>
+            <div class="text-[11px] text-slate-500">Unregisters Service Workers and deletes cached files so the latest version loads cleanly (keeps your saved classes).</div>
+          </div>
+          <button type="button" data-action="clear-cache-only" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0">Clear Cache</button>
+        </div>
+
+        <!-- Factory Reset App Back to 0 -->
+        <div class="rounded-xl border-2 border-rose-200 bg-rose-50/50 p-3.5 space-y-2.5">
+          <div>
+            <div class="text-xs font-bold text-rose-900">Factory Reset App Back to 0 (Wipe Everything)</div>
+            <div class="text-[11px] text-rose-700">Deletes all classes, students, test scores, attendance, term dates, and legacy storage keys (v1&ndash;v5) on this device.</div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="factoryResetConfirmInput" placeholder="Type RESET to confirm" class="flex-1 px-3 py-2 rounded-xl border border-rose-300 bg-white text-xs font-mono-num uppercase outline-none" />
+            <button type="button" data-action="factory-reset" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shrink-0">Reset App to 0</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" data-action="close-reset" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Close</button>
       </div>
     </div>
   </div>
@@ -545,8 +613,17 @@
         </div>
 
         <div id="attendanceDisplayView" class="space-y-3 hidden">
-          <h3 id="attendanceReportTitle" class="text-base font-bold text-slate-900">Attendance Summary</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 id="attendanceReportTitle" class="text-base font-bold text-slate-900">Attendance Summary</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-att-view="summary" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-indigo-600 text-white">Summary (P/A/E)</button>
+              <button type="button" data-att-view="daily" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-700">By Day (Matrix)</button>
+              <select id="attendanceDayFilterSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hidden">
+                <option value="all">All Recorded Dates</option>
+              </select>
+            </div>
+          </div>
+          <div id="attendanceSummaryWrap" class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
@@ -559,6 +636,12 @@
                 </tr>
               </thead>
               <tbody id="attendanceDisplayTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+          <div id="attendanceDailyWrap" class="overflow-x-auto rounded-xl border border-slate-200 hidden">
+            <table class="w-full text-left border-collapse whitespace-nowrap">
+              <thead id="attendanceDailyHead"></thead>
+              <tbody id="attendanceDailyBody" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
         </div>
@@ -591,6 +674,8 @@
         attendanceDate: todayIso(),
         displayTerm: 'all',
         displayMode: 'all',
+        attendanceViewMode: 'summary',
+        attendanceDayFilter: 'all',
         sortMode: 'alpha',
         rosterSexFilter: 'all'
       };
@@ -608,9 +693,27 @@
         showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
+      function defaultState() {
+        return {
+          terms: { t1: { start: '', end: '' }, t2: { start: '', end: '' }, t3: { start: '', end: '' } },
+          classes: [],
+          activeClassId: '',
+          activeTestId: '',
+          activeTab: 'classes',
+          entryTerm: 't1',
+          attendanceDate: todayIso(),
+          displayTerm: 'all',
+          displayMode: 'all',
+          attendanceViewMode: 'summary',
+          attendanceDayFilter: 'all',
+          sortMode: 'alpha',
+          rosterSexFilter: 'all'
+        };
+      }
+
       function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('class_score_tracker_v4');
+          const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const p = JSON.parse(raw);
             if (p && Array.isArray(p.classes)) {
@@ -733,7 +836,8 @@
               '<div class="text-xs text-indigo-700">' + esc(c.subject) + (c.schoolYear ? ' &bull; ' + esc(c.schoolYear) : '') + '</div>' +
               '<div class="text-[11px] text-slate-500 mt-1">' + (c.students?.length || 0) + ' students &bull; ' + (c.tests?.length || 0) + ' tests</div>' +
             '</button>' +
-            '<div class="mt-2 pt-2 border-t border-slate-200/70 flex justify-end">' +
+            '<div class="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between">' +
+              '<button type="button" data-del-class="' + esc(c.id) + '" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete Class</button>' +
               '<button type="button" data-edit-class="' + esc(c.id) + '" class="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer">Edit Class / Grade</button>' +
             '</div>' +
           '</div>'
@@ -910,15 +1014,84 @@
             ? students.map((s, i) => '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td>' + (tests.length ? tests.map(t => '<td class="py-2.5 px-3 text-center font-mono-num">' + (t.scores[s.id] ?? '&mdash;') + '</td>').join('') : '<td class="py-2.5 px-3 text-center text-slate-400">&mdash;</td>') + '</tr>').join('')
             : '<tr><td colspan="3" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
         } else {
-          document.getElementById('attendanceReportTitle').textContent = 'View All Attendance — ' + termShort;
-          document.getElementById('attendanceDisplayTableBody').innerHTML = students.length
-            ? students.map((s, i) => {
-                let p=0,a=0,e=0;
-                ['t1','t2','t3'].forEach(tk => { if (state.displayTerm!=='all' && state.displayTerm!==tk) return; Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
-                const tot = p+a+e;
-                return '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td><td class="py-2.5 px-3 text-center text-emerald-700 font-bold">' + p + '</td><td class="py-2.5 px-3 text-center text-rose-700 font-bold">' + a + '</td><td class="py-2.5 px-3 text-center text-amber-700 font-bold">' + e + '</td><td class="py-2.5 px-3 text-center font-bold">' + tot + '</td></tr>';
-              }).join('')
-            : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+          const attMode = state.attendanceViewMode || 'summary';
+          document.querySelectorAll('[data-att-view]').forEach(btn => {
+            const m = btn.getAttribute('data-att-view');
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ' + (m === attMode ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700');
+          });
+          const daySel = document.getElementById('attendanceDayFilterSelect');
+          const sumWrap = document.getElementById('attendanceSummaryWrap');
+          const dayWrap = document.getElementById('attendanceDailyWrap');
+
+          const termsToCheck = state.displayTerm === 'all' ? ['t1','t2','t3'] : [state.displayTerm];
+          const dateEntries = [];
+          termsToCheck.forEach(tk => {
+            const map = cls.attendance?.[tk] || {};
+            Object.keys(map).sort().forEach(dt => {
+              dateEntries.push({ term: tk, date: dt, key: tk + '|' + dt, records: map[dt] || {} });
+            });
+          });
+
+          if (attMode === 'daily') {
+            sumWrap.classList.add('hidden');
+            dayWrap.classList.remove('hidden');
+            daySel.classList.remove('hidden');
+            const prevDay = state.attendanceDayFilter || 'all';
+            daySel.innerHTML = '<option value="all">All Recorded Dates (' + dateEntries.length + ')</option>' +
+              dateEntries.map(e => '<option value="' + esc(e.key) + '" ' + (e.key === prevDay ? 'selected' : '') + '>' + esc(e.term.toUpperCase() + ' · ' + e.date) + '</option>').join('');
+            if (prevDay !== 'all' && !dateEntries.some(e => e.key === prevDay)) {
+              state.attendanceDayFilter = 'all';
+              daySel.value = 'all';
+            }
+            const visibleDates = (state.attendanceDayFilter && state.attendanceDayFilter !== 'all')
+              ? dateEntries.filter(e => e.key === state.attendanceDayFilter)
+              : dateEntries;
+
+            document.getElementById('attendanceReportTitle').textContent = 'Attendance By Day — ' + termShort + ' (' + visibleDates.length + ' day' + (visibleDates.length===1?'':'s') + ')';
+            document.getElementById('attendanceDailyHead').innerHTML =
+              '<tr class="bg-slate-50 border-b text-xs uppercase">' +
+                '<th class="py-3 px-3">#</th>' +
+                '<th class="py-3 px-3 sticky left-0 bg-slate-50 z-10">Student</th>' +
+                (visibleDates.length
+                  ? visibleDates.map(d => '<th class="py-3 px-3 text-center font-mono-num">' + esc(d.date.slice(5)) + ' <span class="text-indigo-700">[' + d.term.toUpperCase() + ']</span></th>').join('')
+                  : '<th class="py-3 px-3 text-center text-slate-400">No attendance recorded in ' + termShort + '</th>') +
+              '</tr>';
+
+            document.getElementById('attendanceDailyBody').innerHTML = students.length
+              ? students.map((s, i) =>
+                  '<tr>' +
+                    '<td class="py-2.5 px-3">' + (i+1) + '</td>' +
+                    '<td class="py-2.5 px-3 font-semibold sticky left-0 bg-white z-10">' + esc(s.lastName + ', ' + s.firstName) + '</td>' +
+                    (visibleDates.length
+                      ? visibleDates.map(d => {
+                          const code = d.records[s.id] || '';
+                          const badge = code === 'P'
+                            ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-xs">P</span>'
+                            : code === 'A'
+                              ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-xs">A</span>'
+                              : code === 'E'
+                                ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">E</span>'
+                                : '<span class="text-slate-300">&mdash;</span>';
+                          return '<td class="py-2.5 px-3 text-center">' + badge + '</td>';
+                        }).join('')
+                      : '<td class="py-2.5 px-3 text-center text-slate-400">&mdash;</td>') +
+                  '</tr>'
+                ).join('')
+              : '<tr><td colspan="3" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+          } else {
+            sumWrap.classList.remove('hidden');
+            dayWrap.classList.add('hidden');
+            daySel.classList.add('hidden');
+            document.getElementById('attendanceReportTitle').textContent = 'View All Attendance — ' + termShort;
+            document.getElementById('attendanceDisplayTableBody').innerHTML = students.length
+              ? students.map((s, i) => {
+                  let p=0,a=0,e=0;
+                  termsToCheck.forEach(tk => { Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
+                  const tot = p+a+e;
+                  return '<tr><td class="py-2.5 px-3">' + (i+1) + '</td><td class="py-2.5 px-3 font-semibold">' + esc(s.lastName + ', ' + s.firstName) + '</td><td class="py-2.5 px-3 text-center text-emerald-700 font-bold">' + p + '</td><td class="py-2.5 px-3 text-center text-rose-700 font-bold">' + a + '</td><td class="py-2.5 px-3 text-center text-amber-700 font-bold">' + e + '</td><td class="py-2.5 px-3 text-center font-bold">' + tot + '</td></tr>';
+                }).join('')
+              : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No students in this class.</td></tr>';
+          }
         }
       }
 
@@ -937,13 +1110,30 @@
         if (modeBtn) { state.displayMode = modeBtn; saveState(); renderDisplay(); return; }
 
         const dispTerm = t.getAttribute('data-disp-term');
-        if (dispTerm) { state.displayTerm = dispTerm; saveState(); renderDisplay(); return; }
+        if (dispTerm) { state.displayTerm = dispTerm; state.attendanceDayFilter = 'all'; saveState(); renderDisplay(); return; }
+
+        const attView = t.getAttribute('data-att-view');
+        if (attView) { state.attendanceViewMode = attView; saveState(); renderDisplay(); return; }
 
         const entryTerm = t.getAttribute('data-entry-term');
         if (entryTerm) { state.entryTerm = entryTerm; saveState(); renderAll(); return; }
 
         const selClass = t.getAttribute('data-select-class');
         if (selClass) { state.activeClassId = selClass; saveState(); renderAll(); return; }
+
+        const delClassId = t.getAttribute('data-del-class');
+        if (delClassId) {
+          const target = state.classes.find(c => c.id === delClassId);
+          if (target && confirm('Delete "' + target.grade + ' - ' + target.section + ' (' + target.subject + ')" and all its students, scores, and attendance?')) {
+            state.classes = state.classes.filter(c => c.id !== delClassId);
+            if (state.activeClassId === delClassId) {
+              state.activeClassId = state.classes[0] ? state.classes[0].id : '';
+              state.activeTestId = '';
+            }
+            saveState(); showToast('Class deleted.'); renderAll();
+          }
+          return;
+        }
 
         const editClassId = t.getAttribute('data-edit-class');
         if (editClassId) {
@@ -1013,6 +1203,72 @@
           setModalVisible('jsonBackupModal', true);
         } else if (act === 'close-backup') {
           setModalVisible('jsonBackupModal', false);
+        } else if (act === 'open-reset') {
+          const lbl = document.getElementById('resetActiveClassLabel');
+          if (lbl) {
+            lbl.textContent = cls
+              ? ('Target: ' + cls.grade + ' - ' + cls.section + ' (' + cls.subject + ') — ' + cls.students.length + ' students, ' + cls.tests.length + ' tests.')
+              : 'No active class selected.';
+          }
+          const inp = document.getElementById('factoryResetConfirmInput');
+          if (inp) inp.value = '';
+          setModalVisible('resetDataModal', true);
+        } else if (act === 'close-reset') {
+          setModalVisible('resetDataModal', false);
+        } else if (act === 'delete-active-class') {
+          if (!cls) { showToast('No active class to delete.', true); return; }
+          if (!confirm('Delete "' + cls.grade + ' - ' + cls.section + ' (' + cls.subject + ')" permanently?')) return;
+          state.classes = state.classes.filter(c => c.id !== cls.id);
+          state.activeClassId = state.classes[0] ? state.classes[0].id : '';
+          state.activeTestId = '';
+          saveState();
+          setModalVisible('resetDataModal', false);
+          showToast('Class deleted.');
+          renderAll();
+        } else if (act === 'reset-preferences') {
+          const def = defaultState();
+          state.activeTab = 'classes';
+          state.entryTerm = def.entryTerm;
+          state.attendanceDate = def.attendanceDate;
+          state.displayTerm = def.displayTerm;
+          state.displayMode = def.displayMode;
+          state.sortMode = def.sortMode;
+          state.rosterSexFilter = def.rosterSexFilter;
+          const sortEl = document.getElementById('rosterSortSelect');
+          const sexEl = document.getElementById('rosterSexFilterSelect');
+          if (sortEl) sortEl.value = 'alpha';
+          if (sexEl) sexEl.value = 'all';
+          saveState();
+          setModalVisible('resetDataModal', false);
+          showToast('Preferences & filters reset.');
+          renderAll();
+        } else if (act === 'clear-cache-only') {
+          Promise.resolve().then(async () => {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(r => r.unregister()));
+            }
+            showToast('Offline cache cleared. Reloading...');
+            setTimeout(() => location.reload(), 600);
+          });
+        } else if (act === 'factory-reset') {
+          const code = (document.getElementById('factoryResetConfirmInput')?.value || '').trim().toUpperCase();
+          if (code !== 'RESET') {
+            showToast('Type RESET in the box to confirm.', true);
+            return;
+          }
+          ['class_score_tracker_v1', 'class_score_tracker_v2', 'class_score_tracker_v3', 'class_score_tracker_v4', 'class_score_tracker_v5'].forEach(k => {
+            try { localStorage.removeItem(k); } catch (_) {}
+          });
+          state = defaultState();
+          saveState();
+          setModalVisible('resetDataModal', false);
+          showToast('App reset back to 0.');
+          renderAll();
         } else if (act === 'export-json') {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -1088,13 +1344,30 @@
           downloadCsv(rows, 'All_Tests_Matrix.csv');
         } else if (act === 'csv-att') {
           if (!cls) return;
-          const rows = ['No.,Student,Sex,P,A,E'];
-          getSortedFilteredStudents(cls).forEach((s, i) => {
-            let p=0,a=0,e=0;
-            ['t1','t2','t3'].forEach(tk => { if (state.displayTerm!=='all' && state.displayTerm!==tk) return; Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
-            rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', p, a, e].join(','));
-          });
-          downloadCsv(rows, 'Attendance.csv');
+          const termsToCheck = state.displayTerm === 'all' ? ['t1','t2','t3'] : [state.displayTerm];
+          if (state.attendanceViewMode === 'daily') {
+            const dateEntries = [];
+            termsToCheck.forEach(tk => {
+              const map = cls.attendance?.[tk] || {};
+              Object.keys(map).sort().forEach(dt => dateEntries.push({ term: tk, date: dt, key: tk + '|' + dt, records: map[dt] || {} }));
+            });
+            const visibleDates = (state.attendanceDayFilter && state.attendanceDayFilter !== 'all')
+              ? dateEntries.filter(e => e.key === state.attendanceDayFilter)
+              : dateEntries;
+            const rows = [['No.', 'Student', 'Sex', ...visibleDates.map(d => '"' + d.date + ' [' + d.term.toUpperCase() + ']"')].join(',')];
+            getSortedFilteredStudents(cls).forEach((s, i) => {
+              rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', ...visibleDates.map(d => d.records[s.id] || '')].join(','));
+            });
+            downloadCsv(rows, 'Attendance_By_Day_' + state.displayTerm.toUpperCase() + '.csv');
+          } else {
+            const rows = ['No.,Student,Sex,P,A,E'];
+            getSortedFilteredStudents(cls).forEach((s, i) => {
+              let p=0,a=0,e=0;
+              termsToCheck.forEach(tk => { Object.values(cls.attendance[tk]||{}).forEach(d => { if(d[s.id]==='P')p++; else if(d[s.id]==='A')a++; else if(d[s.id]==='E')e++; }); });
+              rows.push([i+1, '"' + s.lastName + ', ' + s.firstName + '"', s.sex || '', p, a, e].join(','));
+            });
+            downloadCsv(rows, 'Attendance_' + state.displayTerm.toUpperCase() + '.csv');
+          }
         }
       });
 
@@ -1125,6 +1398,7 @@
           saveState(); renderAll(); return;
         }
         if (el.id === 'entryTestSelect' || el.id === 'displaySingleTestSelect') { state.activeTestId = el.value; saveState(); renderAll(); return; }
+        if (el.id === 'attendanceDayFilterSelect') { state.attendanceDayFilter = el.value; saveState(); renderDisplay(); return; }
         const inlineSexId = el.getAttribute('data-inline-sex');
         if (inlineSexId) {
           const cls = getActiveClass();
@@ -1232,6 +1506,12 @@
         }
       });
 
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
       document.addEventListener('DOMContentLoaded', function () { loadState(); renderAll(); });
     })();
   </script>
